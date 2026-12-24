@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import adminInvoiceService from '@/modules/administrator/billing/invoices/services/invoice.service.ts'
 import type { InvoiceItem } from '@/modules/administrator/billing/invoices/services/invoice.service.ts'
 
@@ -88,10 +88,10 @@ const pageNumbers = computed<(number | '...')[]>(() => {
 })
 
 function invoiceStatus(status: string): { label: string; cls: string } {
-  if (status === 'PAID') return { label: 'Paid', cls: 'bg-green-100 text-green-800' }
-  if (status === 'CANCELLED') return { label: 'Cancelled', cls: 'bg-error-container text-on-error-container' }
-  if (status === 'AWAITING_VERIFICATION') return { label: 'Awaiting Verification', cls: 'bg-blue-100 text-blue-800' }
-  return { label: 'Unpaid', cls: 'bg-amber-100 text-amber-800' }
+  if (status === 'PAID') return { label: 'Paid', cls: 'bg-success' }
+  if (status === 'CANCELLED') return { label: 'Cancelled', cls: 'bg-danger' }
+  if (status === 'AWAITING_VERIFICATION') return { label: 'Awaiting Verification', cls: 'bg-info' }
+  return { label: 'Unpaid', cls: 'bg-warning text-dark' }
 }
 
 function formatAmount(amount: number, currency: string): string {
@@ -101,6 +101,15 @@ function formatAmount(amount: number, currency: string): string {
 function formatDate(dateStr: string): string {
   return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(new Date(dateStr))
 }
+
+const metrics = computed(() => [
+  { label: 'Total Invoices', value: totalElements.value.toLocaleString(), icon: 'fas fa-file-invoice', color: 'primary' },
+  { label: 'Paid', value: invoices.value.filter((i) => i.status === 'PAID').length, icon: 'fas fa-check-circle', color: 'tertiary' },
+  { label: 'Pending', value: invoices.value.filter((i) => i.status === 'UNPAID').length, icon: 'fas fa-hourglass-half', color: 'secondary' },
+  { label: 'This Page', value: invoices.value.length, icon: 'fas fa-list', color: 'quaternary' },
+])
+
+const toastClasses = { success: 'alert-success', warning: 'alert-warning', error: 'alert-danger' }
 
 // --- Toast ---
 interface Toast {
@@ -123,235 +132,115 @@ void showToast
 </script>
 
 <template>
-    <main class="p-12 min-h-screen">
-      <!-- Header -->
-      <section class="grid grid-cols-12 gap-6 mb-12">
-        <div class="col-span-12 lg:col-span-8">
-          <h2 class="text-4xl font-headline font-extrabold text-on-surface tracking-tight mb-2">
-            Invoices
-          </h2>
-          <p class="text-on-surface-variant font-body text-lg">
-            Manage all invoices for GeoLicense
-          </p>
-        </div>
-      </section>
+  <div class="container-fluid">
+    <header class="page-header">
+      <h2>Invoices</h2>
+      <div class="right-wrapper text-end">
+        <ol class="breadcrumbs">
+          <li>
+            <RouterLink to="/admin/dashboard" aria-label="Home"><i class="bx bx-home-alt"></i></RouterLink>
+          </li>
+          <li><span>Invoices</span></li>
+        </ol>
+        <a class="sidebar-right-toggle"><i class="fas fa-chevron-left"></i></a>
+      </div>
+    </header>
 
-      <!-- Metrics Cards -->
-      <section class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
-        <div
-          class="bg-surface-container-lowest p-6 rounded-xl shadow-sm flex items-center justify-between"
-        >
-          <div>
-            <p class="text-on-surface-variant text-sm font-medium uppercase tracking-wider mb-1">
-              Total Invoices
-            </p>
-            <h3 class="text-3xl font-headline font-bold text-on-surface">
-              {{ totalElements.toLocaleString() }}
-            </h3>
-          </div>
-          <div class="w-12 h-12 bg-primary-fixed rounded-xl flex items-center justify-center">
-            <span class="material-symbols-outlined text-on-primary-fixed-variant">receipt_long</span>
-          </div>
-        </div>
-        <div
-          class="bg-surface-container-lowest p-6 rounded-xl shadow-sm flex items-center justify-between"
-        >
-          <div>
-            <p class="text-on-surface-variant text-sm font-medium uppercase tracking-wider mb-1">
-              Paid
-            </p>
-            <h3 class="text-3xl font-headline font-bold text-on-surface">
-              {{ invoices.filter((i) => i.status === 'PAID').length }}
-            </h3>
-          </div>
-          <div class="w-12 h-12 bg-tertiary-fixed rounded-xl flex items-center justify-center">
-            <span class="material-symbols-outlined text-on-tertiary-fixed-variant">check_circle</span>
-          </div>
-        </div>
-        <div
-          class="bg-surface-container-lowest p-6 rounded-xl shadow-sm flex items-center justify-between"
-        >
-          <div>
-            <p class="text-on-surface-variant text-sm font-medium uppercase tracking-wider mb-1">
-              Pending
-            </p>
-            <h3 class="text-3xl font-headline font-bold text-on-surface">
-              {{ invoices.filter((i) => i.status === 'UNPAID').length }}
-            </h3>
-          </div>
-          <div class="w-12 h-12 bg-secondary-fixed rounded-xl flex items-center justify-center">
-            <span class="material-symbols-outlined text-on-secondary-fixed-variant">hourglass_empty</span>
-          </div>
-        </div>
-        <div
-          class="bg-surface-container-lowest p-6 rounded-xl shadow-sm flex items-center justify-between"
-        >
-          <div>
-            <p class="text-on-surface-variant text-sm font-medium uppercase tracking-wider mb-1">
-              This Page
-            </p>
-            <h3 class="text-3xl font-headline font-bold text-on-surface">
-              {{ invoices.length }}
-            </h3>
-          </div>
-          <div class="w-12 h-12 bg-primary-fixed rounded-xl flex items-center justify-center">
-            <span class="material-symbols-outlined text-on-primary-fixed-variant">list_alt</span>
-          </div>
-        </div>
-      </section>
+    <p class="mb-4">Manage all invoices for GeoLicense</p>
 
-      <!-- Data Table -->
-      <div
-        class="bg-surface-container-lowest rounded-xl shadow-xl shadow-black/[0.03] overflow-hidden"
-      >
-        <!-- Table Controls -->
-        <div class="p-6 bg-surface-container-low flex flex-wrap items-center justify-between gap-4">
-          <div class="relative">
-            <span
-              class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline"
-              >search</span
-            >
-            <input
-              v-model="searchKeyword"
-              type="text"
-              placeholder="Search by invoice number..."
-              class="pl-10 pr-4 py-2.5 bg-surface-container-lowest border-none rounded-lg text-sm text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary/20 w-64"
-              @input="onSearchInput"
-            />
+    <!-- Metrics Cards -->
+    <div class="row">
+      <div v-for="metric in metrics" :key="metric.label" class="col-xl-3 col-md-6 mb-4">
+        <section class="card card-featured-left h-100" :class="`card-featured-${metric.color}`">
+          <div class="card-body">
+            <div class="widget-summary">
+              <div class="widget-summary-col widget-summary-col-icon">
+                <div class="summary-icon" :class="`bg-${metric.color}`">
+                  <i :class="metric.icon"></i>
+                </div>
+              </div>
+              <div class="widget-summary-col">
+                <div class="summary">
+                  <h4 class="title">{{ metric.label }}</h4>
+                  <div class="info">
+                    <strong class="amount">{{ metric.value }}</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Data Table -->
+    <section class="card mb-4">
+      <header class="card-header">
+        <h2 class="card-title">Invoice List</h2>
+      </header>
+      <div class="card-body">
+        <div class="mb-3">
+          <input
+            v-model="searchKeyword"
+            type="search"
+            class="form-control search-input"
+            placeholder="Search by invoice number..."
+            aria-label="Search by invoice number"
+            @input="onSearchInput"
+          />
         </div>
 
-        <!-- Error Banner -->
-        <div
-          v-if="error"
-          class="px-6 py-4 bg-error-container text-on-error-container text-sm font-medium flex items-center gap-2"
-        >
-          <span class="material-symbols-outlined text-base">error</span>
-          {{ error }}
+        <div v-if="error" class="alert alert-danger" role="alert">
+          <i class="fas fa-exclamation-circle me-1"></i> {{ error }}
         </div>
 
-        <!-- Table -->
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped mb-0">
             <thead>
-              <tr class="bg-surface-container-low border-b border-surface-container-high">
-                <th
-                  class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest"
-                >
-                  Invoice No.
-                </th>
-                <th
-                  class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest"
-                >
-                  Order No.
-                </th>
-                <th
-                  class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest"
-                >
-                  Amount
-                </th>
-                <th
-                  class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest"
-                >
-                  Issued At
-                </th>
-                <th
-                  class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest"
-                >
-                  Status
-                </th>
-                <th
-                  class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest"
-                >
-                  Actions
-                </th>
+              <tr>
+                <th>Invoice No.</th>
+                <th>Order No.</th>
+                <th>Amount</th>
+                <th>Issued At</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-surface-container">
-              <!-- Loading skeleton -->
-              <template v-if="loading">
-                <tr v-for="n in PAGE_SIZE" :key="n" class="animate-pulse">
-                  <td class="px-6 py-4">
-                    <div class="flex items-center gap-4">
-                      <div class="w-10 h-10 bg-surface-container rounded-xl"></div>
-                      <div class="h-3 w-36 bg-surface-container rounded"></div>
-                    </div>
-                  </td>
-                  <td class="px-6 py-4">
-                    <div class="h-3 w-48 bg-surface-container rounded"></div>
-                  </td>
-                  <td class="px-6 py-4">
-                    <div class="h-3 w-24 bg-surface-container rounded"></div>
-                  </td>
-                  <td class="px-6 py-4">
-                    <div class="h-3 w-28 bg-surface-container rounded"></div>
-                  </td>
-                  <td class="px-6 py-4">
-                    <div class="h-6 w-20 bg-surface-container rounded-full"></div>
-                  </td>
-                  <td class="px-6 py-4">
-                    <div class="h-8 w-28 bg-surface-container rounded-lg"></div>
-                  </td>
-                </tr>
-              </template>
-
-              <!-- Empty state -->
-              <tr v-else-if="invoices.length === 0">
-                <td colspan="6" class="px-6 py-16 text-center text-on-surface-variant">
-                  <span class="material-symbols-outlined text-4xl block mb-2">receipt_long</span>
-                  No invoices found.
+            <tbody>
+              <tr v-if="loading">
+                <td colspan="6" class="text-center py-5">
+                  <span class="spinner-border spinner-border-sm me-2"></span> Loading invoices...
                 </td>
               </tr>
 
-              <!-- Data rows -->
+              <tr v-else-if="invoices.length === 0">
+                <td colspan="6" class="text-center py-5">No invoices found.</td>
+              </tr>
+
               <tr
-                v-else
                 v-for="item in invoices"
+                v-else
                 :key="item.id"
-                class="hover:bg-surface-container-low transition-colors cursor-pointer"
+                role="button"
                 @click="router.push({ name: 'admin-invoice-detail', params: { id: item.id } })"
               >
-                <td class="px-6 py-4">
-                  <div class="flex items-center gap-4">
-                    <div
-                      class="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center shrink-0"
-                    >
-                      <span class="material-symbols-outlined text-on-primary-fixed-variant text-lg"
-                        >receipt</span
-                      >
-                    </div>
-                    <p class="font-mono font-bold text-on-surface text-sm leading-tight">
-                      {{ item.invoiceNumber }}
-                    </p>
-                  </div>
-                </td>
-                <td class="px-6 py-4">
-                  <p class="font-mono text-sm text-on-surface-variant">{{ item.orderNumber }}</p>
-                </td>
-                <td class="px-6 py-4">
-                  <p class="text-sm font-bold text-on-surface">
-                    {{ formatAmount(item.totalAmount, item.currency) }}
-                  </p>
-                </td>
-                <td class="px-6 py-4">
-                  <p class="text-sm text-on-surface-variant">{{ formatDate(item.issuedAt) }}</p>
-                </td>
-                <td class="px-6 py-4">
-                  <span
-                    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold"
-                    :class="invoiceStatus(item.status).cls"
-                  >
+                <td class="align-middle"><strong class="font-monospace">{{ item.invoiceNumber }}</strong></td>
+                <td class="align-middle"><span class="font-monospace">{{ item.orderNumber }}</span></td>
+                <td class="align-middle"><strong>{{ formatAmount(item.totalAmount, item.currency) }}</strong></td>
+                <td class="align-middle">{{ formatDate(item.issuedAt) }}</td>
+                <td class="align-middle">
+                  <span class="badge" :class="invoiceStatus(item.status).cls">
                     {{ invoiceStatus(item.status).label }}
                   </span>
                 </td>
-                <td class="px-6 py-4" @click.stop>
+                <td class="align-middle" @click.stop>
                   <button
                     v-if="item.status === 'AWAITING_VERIFICATION'"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-100 text-blue-800 text-xs font-bold hover:bg-blue-200 transition-colors"
+                    type="button"
+                    class="btn btn-primary btn-sm"
                     @click="router.push({ name: 'admin-invoice-detail', params: { id: item.id } })"
                   >
-                    <span class="material-symbols-outlined text-sm">payments</span>
-                    Review Payment
+                    <i class="fas fa-money-check-alt me-1"></i> Review Payment
                   </button>
                 </td>
               </tr>
@@ -360,109 +249,88 @@ void showToast
         </div>
 
         <!-- Pagination -->
-        <div
-          class="px-6 py-6 flex items-center justify-between border-t border-surface-container"
-        >
-          <p class="text-sm text-on-surface-variant">
-            Showing
-            <span class="font-bold text-on-surface">{{ showingFrom }} - {{ showingTo }}</span>
-            of
-            <span class="font-bold text-on-surface">{{ totalElements.toLocaleString() }}</span>
-            invoices
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3">
+          <p class="mb-0">
+            Showing <strong>{{ showingFrom }} - {{ showingTo }}</strong> of
+            <strong>{{ totalElements.toLocaleString() }}</strong> invoices
           </p>
-          <div class="flex items-center gap-2">
-            <button
-              :disabled="currentPage === 0"
-              aria-label="Previous page"
-              class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container-high text-on-surface-variant transition-colors"
-              :class="
-                currentPage === 0
-                  ? 'cursor-not-allowed opacity-40'
-                  : 'hover:bg-surface-container-highest cursor-pointer'
-              "
-              @click="goToPage(currentPage - 1)"
-            >
-              <span class="material-symbols-outlined">chevron_left</span>
-            </button>
-
-            <template v-for="(p, i) in pageNumbers" :key="i">
-              <span v-if="p === '...'" class="px-2 text-outline">...</span>
+          <ul class="pagination mb-0">
+            <li class="page-item" :class="{ disabled: currentPage === 0 }">
               <button
-                v-else
-                class="w-10 h-10 flex items-center justify-center rounded-lg font-bold transition-colors"
-                :class="
-                  p === currentPage
-                    ? 'bg-primary text-on-primary'
-                    : 'hover:bg-surface-container-high text-on-surface-variant'
-                "
-                @click="goToPage(p)"
+                type="button"
+                class="page-link"
+                aria-label="Previous page"
+                :disabled="currentPage === 0"
+                @click="goToPage(currentPage - 1)"
               >
-                {{ p + 1 }}
+                <i class="fas fa-chevron-left"></i>
               </button>
-            </template>
-
-            <button
-              :disabled="currentPage >= totalPages - 1"
-              aria-label="Next page"
-              class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container-high text-on-surface transition-colors"
-              :class="
-                currentPage >= totalPages - 1
-                  ? 'cursor-not-allowed opacity-40'
-                  : 'hover:bg-surface-container-highest cursor-pointer'
-              "
-              @click="goToPage(currentPage + 1)"
+            </li>
+            <li
+              v-for="(p, i) in pageNumbers"
+              :key="i"
+              class="page-item"
+              :class="{ active: p === currentPage, disabled: p === '...' }"
             >
-              <span class="material-symbols-outlined">chevron_right</span>
-            </button>
-          </div>
+              <span v-if="p === '...'" class="page-link">...</span>
+              <button v-else type="button" class="page-link" @click="goToPage(p)">{{ p + 1 }}</button>
+            </li>
+            <li class="page-item" :class="{ disabled: currentPage >= totalPages - 1 }">
+              <button
+                type="button"
+                class="page-link"
+                aria-label="Next page"
+                :disabled="currentPage >= totalPages - 1"
+                @click="goToPage(currentPage + 1)"
+              >
+                <i class="fas fa-chevron-right"></i>
+              </button>
+            </li>
+          </ul>
         </div>
       </div>
-    </main>
+    </section>
+  </div>
 
-    <!-- Toast Stack -->
-    <Teleport to="body">
-      <div class="fixed bottom-6 right-6 z-[60] flex flex-col gap-3 items-end">
-        <TransitionGroup name="toast">
-          <div
-            v-for="toast in toasts"
-            :key="toast.id"
-            class="flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold min-w-64 max-w-sm"
-            :class="{
-              'bg-green-100 text-green-800': toast.type === 'success',
-              'bg-amber-100 text-amber-800': toast.type === 'warning',
-              'bg-error-container text-on-error-container': toast.type === 'error',
-            }"
-          >
-            <span class="material-symbols-outlined text-base shrink-0">
-              {{
-                toast.type === 'success'
-                  ? 'check_circle'
-                  : toast.type === 'warning'
-                    ? 'edit_note'
-                    : 'error'
-              }}
-            </span>
-            <span class="flex-1">{{ toast.message }}</span>
-          </div>
-        </TransitionGroup>
-      </div>
-    </Teleport>
+  <!-- Toast Stack -->
+  <Teleport to="body">
+    <div class="toast-stack">
+      <TransitionGroup name="toast">
+        <div
+          v-for="toast in toasts"
+          :key="toast.id"
+          class="alert shadow mb-2"
+          :class="toastClasses[toast.type]"
+          role="alert"
+        >
+          {{ toast.message }}
+        </div>
+      </TransitionGroup>
+    </div>
+  </Teleport>
 </template>
 
-<style>
+<style scoped>
+.search-input {
+  max-width: 18rem;
+}
+
+.toast-stack {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 3000;
+  max-width: 24rem;
+}
+
 .toast-enter-active,
-.toast-leave-active {
+.toast-leave-active,
+.toast-move {
   transition: all 0.3s ease;
 }
-.toast-enter-from {
-  opacity: 0;
-  transform: translateX(100%);
-}
+.toast-enter-from,
 .toast-leave-to {
   opacity: 0;
   transform: translateX(100%);
-}
-.toast-move {
-  transition: transform 0.3s ease;
 }
 </style>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { RouterLink } from 'vue-router'
 import MasterLicenseTypeService from '@/modules/administrator/master/services/masterlicensetype.service'
 import type { LicenseTypePayload } from '../models/licensetype.response'
 
@@ -75,10 +76,18 @@ const pageNumbers = computed<(number | '...')[]>(() => {
 })
 
 function trialBadgeClass(isTrial: boolean) {
-  return isTrial
-    ? 'bg-tertiary-fixed text-on-tertiary-fixed-variant'
-    : 'bg-secondary-fixed text-on-secondary-fixed-variant'
+  return isTrial ? 'bg-tertiary' : 'bg-primary'
 }
+
+const metrics = computed(() => [
+  { label: 'Total Types', value: totalElements.value.toLocaleString(), icon: 'fas fa-id-badge', color: 'primary' },
+  { label: 'Trial', value: licenseTypes.value.filter((l) => l.isTrial).length, icon: 'fas fa-hourglass-half', color: 'tertiary' },
+  { label: 'Full', value: licenseTypes.value.filter((l) => !l.isTrial).length, icon: 'fas fa-certificate', color: 'secondary' },
+  { label: 'This Page', value: licenseTypes.value.length, icon: 'fas fa-list', color: 'quaternary' },
+])
+
+const toastClasses = { success: 'alert-success', warning: 'alert-warning', error: 'alert-danger' }
+const toastIcons = { success: 'fa-check-circle', warning: 'fa-pencil-alt', error: 'fa-trash-alt' }
 
 // --- Toast ---
 interface Toast {
@@ -252,205 +261,118 @@ async function submitEditLicenseType() {
 </script>
 
 <template>
-    <main class="p-12 min-h-screen">
-      <!-- Header -->
-      <section class="grid grid-cols-12 gap-6 mb-12">
-        <div class="col-span-12 lg:col-span-8">
-          <h2 class="text-4xl font-headline font-extrabold text-on-surface tracking-tight mb-2">
-            License Types
-          </h2>
-          <p class="text-on-surface-variant font-body text-lg">
-            Manage License Types for GeoLicense
-          </p>
-        </div>
-        <div class="col-span-12 lg:col-span-4 flex justify-end items-end gap-4">
-          <button
-            class="px-6 py-3 bg-surface-container-high text-on-surface font-semibold rounded-xl hover:bg-surface-container-highest transition-colors flex items-center gap-2"
-          >
-            <span class="material-symbols-outlined text-xl">ios_share</span>
-            Export CSV
-          </button>
-          <button
-            class="px-8 py-3 bg-gradient-to-br from-primary to-primary-container text-on-primary font-bold rounded-xl shadow-lg shadow-primary/20 active:scale-95 transition-transform flex items-center gap-2"
-            @click="openModal"
-          >
-            <span class="material-symbols-outlined text-xl">add_box</span>
-            Add License Type
-          </button>
-        </div>
-      </section>
+  <div class="container-fluid">
+    <header class="page-header">
+      <h2>License Types</h2>
+      <div class="right-wrapper text-end">
+        <ol class="breadcrumbs">
+          <li>
+            <RouterLink to="/admin/dashboard" aria-label="Home"><i class="bx bx-home-alt"></i></RouterLink>
+          </li>
+          <li><span>License Types</span></li>
+        </ol>
+        <a class="sidebar-right-toggle"><i class="fas fa-chevron-left"></i></a>
+      </div>
+    </header>
 
-      <!-- Metrics Cards -->
-      <section class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
-        <div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-on-surface-variant text-sm font-medium uppercase tracking-wider mb-1">
-              Total Types
-            </p>
-            <h3 class="text-3xl font-headline font-bold text-on-surface">
-              {{ totalElements.toLocaleString() }}
-            </h3>
-          </div>
-          <div class="w-12 h-12 bg-primary-fixed rounded-xl flex items-center justify-center">
-            <span class="material-symbols-outlined text-on-primary-fixed-variant">badge</span>
-          </div>
-        </div>
-        <div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-on-surface-variant text-sm font-medium uppercase tracking-wider mb-1">
-              Trial
-            </p>
-            <h3 class="text-3xl font-headline font-bold text-on-surface">
-              {{ licenseTypes.filter((l) => l.isTrial).length }}
-            </h3>
-          </div>
-          <div class="w-12 h-12 bg-tertiary-fixed rounded-xl flex items-center justify-center">
-            <span class="material-symbols-outlined text-on-tertiary-fixed-variant">experiment</span>
-          </div>
-        </div>
-        <div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-on-surface-variant text-sm font-medium uppercase tracking-wider mb-1">
-              Full
-            </p>
-            <h3 class="text-3xl font-headline font-bold text-on-surface">
-              {{ licenseTypes.filter((l) => !l.isTrial).length }}
-            </h3>
-          </div>
-          <div class="w-12 h-12 bg-secondary-fixed rounded-xl flex items-center justify-center">
-            <span class="material-symbols-outlined text-on-secondary-fixed-variant">verified</span>
-          </div>
-        </div>
-        <div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-on-surface-variant text-sm font-medium uppercase tracking-wider mb-1">
-              This Page
-            </p>
-            <h3 class="text-3xl font-headline font-bold text-on-surface">
-              {{ licenseTypes.length }}
-            </h3>
-          </div>
-          <div class="w-12 h-12 bg-primary-fixed rounded-xl flex items-center justify-center">
-            <span class="material-symbols-outlined text-on-primary-fixed-variant">list_alt</span>
-          </div>
-        </div>
-      </section>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <p class="mb-0">Manage License Types for GeoLicense</p>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-default">
+          <i class="fas fa-file-export me-1"></i> Export CSV
+        </button>
+        <button type="button" class="btn btn-primary" @click="openModal">
+          <i class="fas fa-plus me-1"></i> Add License Type
+        </button>
+      </div>
+    </div>
 
-      <!-- Data Table -->
-      <div class="bg-surface-container-lowest rounded-xl shadow-xl shadow-black/[0.03] overflow-hidden">
-        <!-- Table Controls -->
-        <div class="p-6 bg-surface-container-low flex flex-wrap items-center justify-between gap-4">
-          <div class="relative">
-            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
-            <input
-              v-model="filterName"
-              type="text"
-              placeholder="Search by name..."
-              class="pl-10 pr-4 py-2.5 bg-surface-container-lowest border-none rounded-lg text-sm text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary/20 w-64"
-              @input="onFilterInput"
-            />
+    <!-- Metrics Cards -->
+    <div class="row">
+      <div v-for="metric in metrics" :key="metric.label" class="col-xl-3 col-md-6 mb-4">
+        <section class="card card-featured-left h-100" :class="`card-featured-${metric.color}`">
+          <div class="card-body">
+            <div class="widget-summary">
+              <div class="widget-summary-col widget-summary-col-icon">
+                <div class="summary-icon" :class="`bg-${metric.color}`">
+                  <i :class="metric.icon"></i>
+                </div>
+              </div>
+              <div class="widget-summary-col">
+                <div class="summary">
+                  <h4 class="title">{{ metric.label }}</h4>
+                  <div class="info">
+                    <strong class="amount">{{ metric.value }}</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Data Table -->
+    <section class="card mb-4">
+      <header class="card-header">
+        <h2 class="card-title">License Type List</h2>
+      </header>
+      <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+          <input
+            v-model="filterName"
+            type="search"
+            class="form-control w-auto"
+            placeholder="Search by name..."
+            aria-label="Search by name"
+            @input="onFilterInput"
+          />
         </div>
 
-        <!-- Error Banner -->
-        <div
-          v-if="error"
-          class="px-6 py-4 bg-error-container text-on-error-container text-sm font-medium flex items-center gap-2"
-        >
-          <span class="material-symbols-outlined text-base">error</span>
-          {{ error }}
+        <div v-if="error" class="alert alert-danger" role="alert">
+          <i class="fas fa-exclamation-circle me-1"></i> {{ error }}
         </div>
 
-        <!-- Table -->
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped mb-0">
             <thead>
-              <tr class="bg-surface-container-low border-b border-surface-container-high">
-                <th class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest">
-                  NAME
-                </th>
-                <th class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest">
-                  DESCRIPTION
-                </th>
-                <th class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest">
-                  TYPE LICENSE
-                </th>
-                <th class="px-6 py-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest text-right">
-                  ACTIONS
-                </th>
+              <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Type License</th>
+                <th class="text-end">Actions</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-surface-container">
-              <!-- Loading skeleton -->
-              <template v-if="loading">
-                <tr v-for="n in PAGE_SIZE" :key="n" class="animate-pulse">
-                  <td class="px-6 py-4">
-                    <div class="flex items-center gap-4">
-                      <div class="w-10 h-10 bg-surface-container rounded-xl"></div>
-                      <div class="h-3 w-32 bg-surface-container rounded"></div>
-                    </div>
-                  </td>
-                  <td class="px-6 py-4">
-                    <div class="h-3 w-40 bg-surface-container rounded"></div>
-                  </td>
-                  <td class="px-6 py-4">
-                    <div class="h-6 w-20 bg-surface-container rounded-full"></div>
-                  </td>
-                  <td class="px-6 py-4 text-right">
-                    <div class="h-8 w-20 bg-surface-container rounded-lg ml-auto"></div>
-                  </td>
-                </tr>
-              </template>
-
-              <!-- Empty state -->
-              <tr v-else-if="licenseTypes.length === 0">
-                <td colspan="4" class="px-6 py-16 text-center text-on-surface-variant">
-                  <span class="material-symbols-outlined text-4xl block mb-2">badge</span>
-                  No license types found.
+            <tbody>
+              <tr v-if="loading">
+                <td colspan="4" class="text-center py-5">
+                  <span class="spinner-border spinner-border-sm me-2"></span> Loading license types...
                 </td>
               </tr>
 
-              <!-- Data rows -->
-              <tr
-                v-else
-                v-for="licenseType in licenseTypes"
-                :key="licenseType.id"
-                class="hover:bg-surface-container-low transition-colors"
-              >
-                <td class="px-6 py-4">
-                  <div class="flex items-center gap-4">
-                    <div class="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center shrink-0">
-                      <span class="material-symbols-outlined text-on-primary-fixed-variant text-lg">badge</span>
-                    </div>
-                    <p class="font-headline font-bold text-on-surface leading-tight">{{ licenseType.name }}</p>
-                  </div>
+              <tr v-else-if="licenseTypes.length === 0">
+                <td colspan="4" class="text-center py-5">No license types found.</td>
+              </tr>
+
+              <tr v-for="licenseType in licenseTypes" v-else :key="licenseType.id">
+                <td class="align-middle"><strong>{{ licenseType.name }}</strong></td>
+                <td class="align-middle">
+                  <span class="description text-truncate d-inline-block" :title="licenseType.description">
+                    {{ licenseType.description || '\u2014' }}
+                  </span>
                 </td>
-                <td class="px-6 py-4 max-w-xs">
-                  <p class="text-sm text-on-surface-variant truncate">{{ licenseType.description || '—' }}</p>
-                </td>
-                <td class="px-6 py-4">
-                  <span
-                    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold"
-                    :class="trialBadgeClass(licenseType.isTrial)"
-                  >
+                <td class="align-middle">
+                  <span class="badge" :class="trialBadgeClass(licenseType.isTrial)">
                     {{ licenseType.isTrial ? 'Trial' : 'Full' }}
                   </span>
                 </td>
-                <td class="px-6 py-4 text-right">
-                  <button
-                    class="p-2 text-outline hover:text-primary hover:bg-primary-fixed transition-all rounded-lg"
-                    aria-label="Edit license type"
-                    @click="openEditModal(licenseType)"
-                  >
-                    <span class="material-symbols-outlined">edit</span>
-                  </button>
-                  <button
-                    class="p-2 text-outline hover:text-error hover:bg-error-container transition-all rounded-lg"
-                    aria-label="Delete license type"
-                    @click="openDeleteModal(licenseType)"
-                  >
-                    <span class="material-symbols-outlined">delete</span>
-                  </button>
+                <td class="actions text-end align-middle">
+                  <a href="#" aria-label="Edit license type" @click.prevent="openEditModal(licenseType)">
+                    <i class="fas fa-pencil-alt"></i>
+                  </a>
+                  <a href="#" class="delete-row" aria-label="Delete license type" @click.prevent="openDeleteModal(licenseType)">
+                    <i class="far fa-trash-alt"></i>
+                  </a>
                 </td>
               </tr>
             </tbody>
@@ -458,355 +380,245 @@ async function submitEditLicenseType() {
         </div>
 
         <!-- Pagination -->
-        <div class="px-6 py-6 flex items-center justify-between border-t border-surface-container">
-          <p class="text-sm text-on-surface-variant">
-            Showing
-            <span class="font-bold text-on-surface">{{ showingFrom }} - {{ showingTo }}</span>
-            of
-            <span class="font-bold text-on-surface">{{ totalElements.toLocaleString() }}</span>
-            license types
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3">
+          <p class="mb-0">
+            Showing <strong>{{ showingFrom }} - {{ showingTo }}</strong> of
+            <strong>{{ totalElements.toLocaleString() }}</strong> license types
           </p>
-          <div class="flex items-center gap-2">
-            <button
-              :disabled="currentPage === 0"
-              aria-label="Previous page"
-              class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container-high text-on-surface-variant transition-colors"
-              :class="
-                currentPage === 0
-                  ? 'cursor-not-allowed opacity-40'
-                  : 'hover:bg-surface-container-highest cursor-pointer'
-              "
-              @click="goToPage(currentPage - 1)"
-            >
-              <span class="material-symbols-outlined">chevron_left</span>
-            </button>
-
-            <template v-for="(p, i) in pageNumbers" :key="i">
-              <span v-if="p === '...'" class="px-2 text-outline">...</span>
+          <ul class="pagination mb-0">
+            <li class="page-item" :class="{ disabled: currentPage === 0 }">
               <button
-                v-else
-                class="w-10 h-10 flex items-center justify-center rounded-lg font-bold transition-colors"
-                :class="
-                  p === currentPage
-                    ? 'bg-primary text-on-primary'
-                    : 'hover:bg-surface-container-high text-on-surface-variant'
-                "
-                @click="goToPage(p)"
+                type="button"
+                class="page-link"
+                aria-label="Previous page"
+                :disabled="currentPage === 0"
+                @click="goToPage(currentPage - 1)"
               >
-                {{ p + 1 }}
+                <i class="fas fa-chevron-left"></i>
               </button>
-            </template>
-
-            <button
-              :disabled="currentPage >= totalPages - 1"
-              aria-label="Next page"
-              class="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-container-high text-on-surface transition-colors"
-              :class="
-                currentPage >= totalPages - 1
-                  ? 'cursor-not-allowed opacity-40'
-                  : 'hover:bg-surface-container-highest cursor-pointer'
-              "
-              @click="goToPage(currentPage + 1)"
+            </li>
+            <li
+              v-for="(p, i) in pageNumbers"
+              :key="i"
+              class="page-item"
+              :class="{ active: p === currentPage, disabled: p === '...' }"
             >
-              <span class="material-symbols-outlined">chevron_right</span>
-            </button>
-          </div>
+              <span v-if="p === '...'" class="page-link">...</span>
+              <button v-else type="button" class="page-link" @click="goToPage(p)">{{ p + 1 }}</button>
+            </li>
+            <li class="page-item" :class="{ disabled: currentPage >= totalPages - 1 }">
+              <button
+                type="button"
+                class="page-link"
+                aria-label="Next page"
+                :disabled="currentPage >= totalPages - 1"
+                @click="goToPage(currentPage + 1)"
+              >
+                <i class="fas fa-chevron-right"></i>
+              </button>
+            </li>
+          </ul>
         </div>
       </div>
-    </main>
+    </section>
+  </div>
 
-    <!-- Toast Stack -->
-    <Teleport to="body">
-      <div class="fixed bottom-6 right-6 z-[60] flex flex-col gap-3 items-end">
-        <TransitionGroup name="toast">
-          <div
-            v-for="toast in toasts"
-            :key="toast.id"
-            class="flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold min-w-64 max-w-sm"
-            :class="{
-              'bg-green-100 text-green-800': toast.type === 'success',
-              'bg-amber-100 text-amber-800': toast.type === 'warning',
-              'bg-error-container text-on-error-container': toast.type === 'error',
-            }"
-          >
-            <span class="material-symbols-outlined text-base shrink-0">
-              {{ toast.type === 'success' ? 'check_circle' : toast.type === 'warning' ? 'edit_note' : 'delete_forever' }}
-            </span>
-            <span class="flex-1">{{ toast.message }}</span>
-          </div>
-        </TransitionGroup>
-      </div>
-    </Teleport>
-
-    <!-- Delete Confirmation Modal -->
-    <Teleport to="body">
-      <Transition name="modal">
+  <!-- Toast Stack -->
+  <Teleport to="body">
+    <div class="toast-stack">
+      <TransitionGroup name="toast">
         <div
-          v-if="showDeleteModal"
-          class="fixed inset-0 z-50 flex items-center justify-center p-4"
-          @click.self="closeDeleteModal"
+          v-for="toast in toasts"
+          :key="toast.id"
+          class="alert shadow mb-2"
+          :class="toastClasses[toast.type]"
+          role="alert"
         >
-          <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
-          <div class="relative w-full max-w-sm bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden">
-            <div class="flex items-center justify-between px-6 py-5 border-b border-surface-container">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-error-container flex items-center justify-center">
-                  <span class="material-symbols-outlined text-on-error-container text-lg">delete_forever</span>
-                </div>
-                <h3 class="text-lg font-headline font-bold text-on-surface">Delete License Type</h3>
-              </div>
-              <button
-                class="p-1.5 rounded-lg text-outline hover:bg-surface-container hover:text-on-surface transition-colors"
-                aria-label="Close modal"
-                @click="closeDeleteModal"
-              >
-                <span class="material-symbols-outlined">close</span>
-              </button>
-            </div>
-            <div class="px-6 py-6 space-y-5">
-              <p class="text-sm text-on-surface-variant">
-                Are you sure you want to delete
-                <span class="font-bold text-on-surface">{{ deleteTarget?.name }}</span>?
+          <i class="fas me-2" :class="toastIcons[toast.type]"></i>
+          {{ toast.message }}
+        </div>
+      </TransitionGroup>
+    </div>
+  </Teleport>
+
+  <!-- Delete Confirmation Modal -->
+  <Teleport to="body">
+    <template v-if="showDeleteModal">
+      <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" @click.self="closeDeleteModal">
+        <div class="modal-dialog modal-dialog-centered">
+          <form class="card w-100 mb-0" @submit.prevent="confirmDelete">
+            <header class="card-header d-flex align-items-center justify-content-between">
+              <h2 class="card-title">Delete License Type</h2>
+              <button type="button" class="btn-close btn-close-white" aria-label="Close modal" @click="closeDeleteModal"></button>
+            </header>
+            <div class="card-body">
+              <p class="mb-0">
+                Are you sure you want to delete <strong>{{ deleteTarget?.name }}</strong>?
                 This action cannot be undone.
               </p>
-              <div class="flex gap-3">
-                <button
-                  type="button"
-                  class="flex-1 py-3 rounded-xl bg-surface-container text-on-surface font-semibold text-sm hover:bg-surface-container-high transition-colors"
-                  :disabled="deleteLoading"
-                  @click="closeDeleteModal"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  class="flex-1 py-3 rounded-xl bg-error text-on-error font-bold text-sm shadow-lg shadow-error/20 active:scale-95 transition-transform flex items-center justify-center gap-2 disabled:opacity-60 disabled:pointer-events-none"
-                  :disabled="deleteLoading"
-                  @click="confirmDelete"
-                >
-                  <span v-if="deleteLoading" class="material-symbols-outlined text-base animate-spin">progress_activity</span>
-                  <span v-else class="material-symbols-outlined text-base">delete_forever</span>
-                  {{ deleteLoading ? 'Deleting...' : 'Delete' }}
-                </button>
-              </div>
             </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
-
-    <!-- Edit Modal -->
-    <Teleport to="body">
-      <Transition name="modal">
-        <div
-          v-if="showEditModal"
-          class="fixed inset-0 z-50 flex items-center justify-center p-4"
-          @click.self="closeEditModal"
-        >
-          <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
-          <div class="relative w-full max-w-md bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden">
-            <div class="flex items-center justify-between px-6 py-5 border-b border-surface-container">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-primary-fixed flex items-center justify-center">
-                  <span class="material-symbols-outlined text-on-primary-fixed-variant text-lg">edit</span>
-                </div>
-                <h3 class="text-lg font-headline font-bold text-on-surface">Edit License Type</h3>
-              </div>
-              <button
-                class="p-1.5 rounded-lg text-outline hover:bg-surface-container hover:text-on-surface transition-colors"
-                aria-label="Close modal"
-                @click="closeEditModal"
-              >
-                <span class="material-symbols-outlined">close</span>
+            <footer class="card-footer text-end">
+              <button type="button" class="btn btn-default me-2" :disabled="deleteLoading" @click="closeDeleteModal">
+                Cancel
               </button>
-            </div>
-            <form class="px-6 py-6 space-y-5" @submit.prevent="submitEditLicenseType">
-              <div class="space-y-1.5">
-                <label class="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Name</label>
-                <div class="relative">
-                  <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">badge</span>
-                  <input
-                    v-model="editForm.name"
-                    type="text"
-                    placeholder="e.g. Enterprise Annual"
-                    class="w-full pl-10 pr-4 py-3 bg-surface-container rounded-xl text-on-surface placeholder:text-outline border-none focus:ring-2 focus:ring-primary/30 text-sm"
-                    :disabled="editModalLoading"
-                  />
-                </div>
-              </div>
+              <button type="submit" class="btn btn-danger" :disabled="deleteLoading">
+                <span v-if="deleteLoading" class="spinner-border spinner-border-sm me-1"></span>
+                {{ deleteLoading ? 'Deleting...' : 'Delete' }}
+              </button>
+            </footer>
+          </form>
+        </div>
+      </div>
+      <div class="modal-backdrop show"></div>
+    </template>
+  </Teleport>
 
-              <div class="space-y-1.5">
-                <label class="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Description</label>
+  <!-- Edit License Type Modal -->
+  <Teleport to="body">
+    <template v-if="showEditModal">
+      <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" @click.self="closeEditModal">
+        <div class="modal-dialog modal-dialog-centered">
+          <form class="card w-100 mb-0" @submit.prevent="submitEditLicenseType">
+            <header class="card-header d-flex align-items-center justify-content-between">
+              <h2 class="card-title">Edit License Type</h2>
+              <button type="button" class="btn-close btn-close-white" aria-label="Close modal" @click="closeEditModal"></button>
+            </header>
+            <div class="card-body">
+              <div class="mb-3">
+                <label class="form-label" for="edit-type-name">Name</label>
+                <input
+                  id="edit-type-name"
+                  v-model="editForm.name"
+                  type="text"
+                  class="form-control"
+                  placeholder="e.g. Enterprise Annual"
+                  :disabled="editModalLoading"
+                />
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="edit-type-description">Description</label>
                 <textarea
+                  id="edit-type-description"
                   v-model="editForm.description"
                   rows="3"
+                  class="form-control"
                   placeholder="Short description..."
-                  class="w-full px-4 py-3 bg-surface-container rounded-xl text-on-surface placeholder:text-outline border-none focus:ring-2 focus:ring-primary/30 text-sm resize-none"
                   :disabled="editModalLoading"
                 ></textarea>
               </div>
-
-              <div class="flex items-center justify-between py-1">
-                <label class="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Trial License</label>
-                <button
-                  type="button"
-                  class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  :class="editForm.isTrial ? 'bg-primary' : 'bg-surface-container-high'"
+              <div class="form-check form-switch mb-3">
+                <input
+                  id="edit-type-trial"
+                  v-model="editForm.isTrial"
+                  class="form-check-input"
+                  type="checkbox"
+                  role="switch"
                   :disabled="editModalLoading"
-                  @click="editForm.isTrial = !editForm.isTrial"
-                >
-                  <span
-                    class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform"
-                    :class="editForm.isTrial ? 'translate-x-6' : 'translate-x-1'"
-                  ></span>
-                </button>
+                />
+                <label class="form-check-label" for="edit-type-trial">Trial</label>
               </div>
-
-              <p v-if="editModalError" class="text-sm text-error font-medium">{{ editModalError }}</p>
-
-              <div class="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  class="flex-1 py-3 rounded-xl bg-surface-container text-on-surface font-semibold text-sm hover:bg-surface-container-high transition-colors"
-                  :disabled="editModalLoading"
-                  @click="closeEditModal"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  class="flex-1 py-3 rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary font-bold text-sm shadow-lg shadow-primary/20 active:scale-95 transition-transform flex items-center justify-center gap-2 disabled:opacity-60 disabled:pointer-events-none"
-                  :disabled="editModalLoading"
-                >
-                  <span v-if="editModalLoading" class="material-symbols-outlined text-base animate-spin">progress_activity</span>
-                  <span v-else class="material-symbols-outlined text-base">save</span>
-                  {{ editModalLoading ? 'Saving...' : 'Save Changes' }}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
-
-    <!-- Add Modal -->
-    <Teleport to="body">
-      <Transition name="modal">
-        <div
-          v-if="showModal"
-          class="fixed inset-0 z-50 flex items-center justify-center p-4"
-          @click.self="closeModal"
-        >
-          <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
-          <div class="relative w-full max-w-md bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden">
-            <div class="flex items-center justify-between px-6 py-5 border-b border-surface-container">
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-secondary-fixed flex items-center justify-center">
-                  <span class="material-symbols-outlined text-on-secondary-fixed-variant text-lg">add_box</span>
-                </div>
-                <h3 class="text-lg font-headline font-bold text-on-surface">Add License Type</h3>
-              </div>
-              <button
-                class="p-1.5 rounded-lg text-outline hover:bg-surface-container hover:text-on-surface transition-colors"
-                aria-label="Close modal"
-                @click="closeModal"
-              >
-                <span class="material-symbols-outlined">close</span>
-              </button>
+              <p v-if="editModalError" class="text-danger mb-0">{{ editModalError }}</p>
             </div>
-            <form class="px-6 py-6 space-y-5" @submit.prevent="submitLicenseType">
-              <div class="space-y-1.5">
-                <label class="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Name</label>
-                <div class="relative">
-                  <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">badge</span>
-                  <input
-                    v-model="form.name"
-                    type="text"
-                    placeholder="e.g. Enterprise Annual"
-                    class="w-full pl-10 pr-4 py-3 bg-surface-container rounded-xl text-on-surface placeholder:text-outline border-none focus:ring-2 focus:ring-primary/30 text-sm"
-                    :disabled="modalLoading"
-                  />
-                </div>
-              </div>
+            <footer class="card-footer text-end">
+              <button type="button" class="btn btn-default me-2" :disabled="editModalLoading" @click="closeEditModal">
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary" :disabled="editModalLoading">
+                <span v-if="editModalLoading" class="spinner-border spinner-border-sm me-1"></span>
+                {{ editModalLoading ? 'Saving...' : 'Save Changes' }}
+              </button>
+            </footer>
+          </form>
+        </div>
+      </div>
+      <div class="modal-backdrop show"></div>
+    </template>
+  </Teleport>
 
-              <div class="space-y-1.5">
-                <label class="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Description</label>
+  <!-- Add License Type Modal -->
+  <Teleport to="body">
+    <template v-if="showModal">
+      <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" @click.self="closeModal">
+        <div class="modal-dialog modal-dialog-centered">
+          <form class="card w-100 mb-0" @submit.prevent="submitLicenseType">
+            <header class="card-header d-flex align-items-center justify-content-between">
+              <h2 class="card-title">Add License Type</h2>
+              <button type="button" class="btn-close btn-close-white" aria-label="Close modal" @click="closeModal"></button>
+            </header>
+            <div class="card-body">
+              <div class="mb-3">
+                <label class="form-label" for="new-type-name">Name</label>
+                <input
+                  id="new-type-name"
+                  v-model="form.name"
+                  type="text"
+                  class="form-control"
+                  placeholder="e.g. Enterprise Annual"
+                  :disabled="modalLoading"
+                />
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="new-type-description">Description</label>
                 <textarea
+                  id="new-type-description"
                   v-model="form.description"
                   rows="3"
+                  class="form-control"
                   placeholder="Short description..."
-                  class="w-full px-4 py-3 bg-surface-container rounded-xl text-on-surface placeholder:text-outline border-none focus:ring-2 focus:ring-primary/30 text-sm resize-none"
                   :disabled="modalLoading"
                 ></textarea>
               </div>
-
-              <div class="flex items-center justify-between py-1">
-                <label class="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Trial License</label>
-                <button
-                  type="button"
-                  class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  :class="form.isTrial ? 'bg-primary' : 'bg-surface-container-high'"
+              <div class="form-check form-switch mb-3">
+                <input
+                  id="new-type-trial"
+                  v-model="form.isTrial"
+                  class="form-check-input"
+                  type="checkbox"
+                  role="switch"
                   :disabled="modalLoading"
-                  @click="form.isTrial = !form.isTrial"
-                >
-                  <span
-                    class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform"
-                    :class="form.isTrial ? 'translate-x-6' : 'translate-x-1'"
-                  ></span>
-                </button>
+                />
+                <label class="form-check-label" for="new-type-trial">Trial</label>
               </div>
-
-              <p v-if="modalError" class="text-sm text-error font-medium">{{ modalError }}</p>
-
-              <div class="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  class="flex-1 py-3 rounded-xl bg-surface-container text-on-surface font-semibold text-sm hover:bg-surface-container-high transition-colors"
-                  :disabled="modalLoading"
-                  @click="closeModal"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  class="flex-1 py-3 rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary font-bold text-sm shadow-lg shadow-primary/20 active:scale-95 transition-transform flex items-center justify-center gap-2 disabled:opacity-60 disabled:pointer-events-none"
-                  :disabled="modalLoading"
-                >
-                  <span v-if="modalLoading" class="material-symbols-outlined text-base animate-spin">progress_activity</span>
-                  <span v-else class="material-symbols-outlined text-base">add_box</span>
-                  {{ modalLoading ? 'Adding...' : 'Add License Type' }}
-                </button>
-              </div>
-            </form>
-          </div>
+              <p v-if="modalError" class="text-danger mb-0">{{ modalError }}</p>
+            </div>
+            <footer class="card-footer text-end">
+              <button type="button" class="btn btn-default me-2" :disabled="modalLoading" @click="closeModal">
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary" :disabled="modalLoading">
+                <span v-if="modalLoading" class="spinner-border spinner-border-sm me-1"></span>
+                {{ modalLoading ? 'Adding...' : 'Add License Type' }}
+              </button>
+            </footer>
+          </form>
         </div>
-      </Transition>
-    </Teleport>
+      </div>
+      <div class="modal-backdrop show"></div>
+    </template>
+  </Teleport>
 </template>
 
-<style>
-.modal-enter-active,
-.modal-leave-active {
-  transition: opacity 0.2s ease;
+<style scoped>
+.description {
+  max-width: 18rem;
 }
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
+
+.toast-stack {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 3000;
+  max-width: 24rem;
 }
 
 .toast-enter-active,
-.toast-leave-active {
+.toast-leave-active,
+.toast-move {
   transition: all 0.3s ease;
 }
-.toast-enter-from {
-  opacity: 0;
-  transform: translateX(100%);
-}
+.toast-enter-from,
 .toast-leave-to {
   opacity: 0;
   transform: translateX(100%);
-}
-.toast-move {
-  transition: transform 0.3s ease;
 }
 </style>

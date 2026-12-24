@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import DashboardView from '../views/DashboardView.vue'
+import AdminDashboardView from '@/modules/administrator/dashboard/views/AdminDashboardView.vue'
 import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import LicenseView from '@/modules/user/license/views/LicenseView.vue'
@@ -33,7 +34,7 @@ const router = createRouter({
     {
       path: '/admin/dashboard',
       name: 'admin-dashboard',
-      component: DashboardView,
+      component: AdminDashboardView,
       meta: { layout: 'admin', title: title_admin },
     },
     {

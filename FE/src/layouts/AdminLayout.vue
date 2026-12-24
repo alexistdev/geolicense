@@ -12,6 +12,12 @@ const expandedMenus = ref<Record<string, boolean>>({})
 const fullName = ref('')
 const role = ref('')
 
+const notifications = [
+  { title: 'Tasks', icon: 'bx bx-list-ol', count: 3 },
+  { title: 'Messages', icon: 'bx bx-envelope', count: 4 },
+  { title: 'Alerts', icon: 'bx bx-bell', count: 3 },
+]
+
 onMounted(() => {
   const fetchedMenus = AuthService.getMenus()
   if (fetchedMenus !== null) {
@@ -84,9 +90,9 @@ onUnmounted(() => {
     <!-- ===== HEADER ===== -->
     <header class="header">
       <div class="logo-container">
-        <a href="#" class="logo">
-          <span style="font-weight: 900; font-size: 1rem; letter-spacing: 2px">GeoLicense</span>
-        </a>
+        <RouterLink to="/admin/dashboard" class="logo">
+          <span class="brand">GeoLicense</span>
+        </RouterLink>
         <!-- Tombol toggle sidebar - mobile only -->
         <div class="d-md-none toggle-sidebar-left" @click="toggleSidebarMobile">
           <i class="fas fa-bars" aria-label="Toggle sidebar"></i>
@@ -95,7 +101,7 @@ onUnmounted(() => {
 
       <div class="header-right">
         <!-- Search -->
-        <form class="search nav-form d-none d-md-block" @submit.prevent>
+        <form class="search nav-form" @submit.prevent>
           <div class="input-group">
             <input type="text" class="form-control" placeholder="Search..." />
             <button class="btn btn-default" type="button">
@@ -106,15 +112,45 @@ onUnmounted(() => {
 
         <span class="separator"></span>
 
+        <!-- Notifikasi (masih data contoh, belum terhubung ke API) -->
+        <ul class="notifications">
+          <li v-for="item in notifications" :key="item.title">
+            <a href="#" class="dropdown-toggle notification-icon" data-bs-toggle="dropdown" @click.prevent>
+              <i :class="item.icon" :aria-label="item.title"></i>
+              <span class="badge">{{ item.count }}</span>
+            </a>
+            <div class="dropdown-menu notification-menu">
+              <div class="notification-title">{{ item.title }}</div>
+              <div class="content">Belum ada data.</div>
+            </div>
+          </li>
+        </ul>
+
+        <span class="separator"></span>
+
         <!-- User box -->
         <div id="userbox" class="userbox">
-          <div class="profile-info">
-            <span class="name">{{ fullName || 'Admin' }}</span>
-            <span class="role">{{ role }}</span>
+          <a href="#" data-bs-toggle="dropdown" @click.prevent>
+            <figure class="profile-picture">
+              <img src="/porto/img/!logged-user.jpg" alt="" class="rounded-circle" />
+            </figure>
+            <div class="profile-info">
+              <span class="name">{{ fullName || 'Admin' }}</span>
+              <span class="role">{{ role || 'Administrator' }}</span>
+            </div>
+            <i class="fa custom-caret"></i>
+          </a>
+
+          <div class="dropdown-menu">
+            <ul class="list-unstyled mb-2">
+              <li class="divider"></li>
+              <li>
+                <a role="menuitem" href="#" @click.prevent="logout">
+                  <i class="bx bx-power-off"></i> Logout
+                </a>
+              </li>
+            </ul>
           </div>
-          <button @click="logout" class="btn btn-link p-0 ms-3" title="Logout">
-            <i class="bx bx-power-off" style="font-size: 1.2rem"></i>
-          </button>
         </div>
       </div>
     </header>
@@ -195,4 +231,13 @@ onUnmounted(() => {
   </section>
 </template>
 
-<style scoped></style>
+<style scoped>
+/* Pengganti gambar logo Porto (75x35) */
+.brand {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 35px;
+  letter-spacing: 1px;
+}
+</style>
