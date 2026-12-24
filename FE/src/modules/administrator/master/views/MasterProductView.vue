@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import MasterProductService from '@/modules/administrator/master/services/masterproduct.service'
 import type { ProductPayload } from '../models/product.response'
 
@@ -271,7 +270,6 @@ async function submitEditProduct() {
 </script>
 
 <template>
-  <DashboardLayout>
     <main class="p-12 min-h-screen">
       <!-- Header -->
       <section class="grid grid-cols-12 gap-6 mb-12">
@@ -974,7 +972,6 @@ async function submitEditProduct() {
         </div>
       </Transition>
     </Teleport>
-  </DashboardLayout>
 </template>
 
 <style scoped>

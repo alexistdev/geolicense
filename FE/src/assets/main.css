@@ -5,9 +5,18 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
+.dashboard-layout {
   font-family: 'Manrope', sans-serif;
   @apply bg-surface-container-lowest text-on-surface antialiased;
+}
+
+/* Porto dark body background — override Bootstrap default */
+html.dark body {
+  background-color: #1d2127;
+}
+
+html.dark .content-body {
+  background-color: #1d2127;
 }
 
 .glass-panel {

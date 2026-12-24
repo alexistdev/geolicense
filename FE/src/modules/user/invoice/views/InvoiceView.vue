@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import invoiceService from '@/modules/user/invoice/services/invoice.service.ts'
 import type { InvoiceItem } from '@/modules/user/invoice/models/invoice.response.ts'
 
@@ -90,7 +89,6 @@ onMounted(() => fetchInvoices(0))
 </script>
 
 <template>
-  <DashboardLayout>
     <div class="p-8 space-y-8">
       <!-- Page Header -->
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -218,7 +216,6 @@ onMounted(() => fetchInvoices(0))
         </div>
       </div>
     </div>
-  </DashboardLayout>
 
   <!-- Toast Stack -->
   <Teleport to="body">

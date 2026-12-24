@@ -68,7 +68,7 @@ const logout = () => {
 </script>
 
 <template>
-  <div class="flex min-h-screen bg-surface-container-lowest text-on-surface">
+  <div class="dashboard-layout flex min-h-screen bg-surface-container-lowest text-on-surface">
     <!-- SideNavBar (Desktop) -->
     <aside class="hidden md:flex flex-col h-screen w-64 bg-[#060e20] fixed left-0 top-0 z-50">
       <div class="flex flex-col h-full py-8 space-y-2">

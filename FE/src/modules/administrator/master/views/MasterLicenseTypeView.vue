@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import MasterLicenseTypeService from '@/modules/administrator/master/services/masterlicensetype.service'
 import type { LicenseTypePayload } from '../models/licensetype.response'
 
@@ -253,7 +252,6 @@ async function submitEditLicenseType() {
 </script>
 
 <template>
-  <DashboardLayout>
     <main class="p-12 min-h-screen">
       <!-- Header -->
       <section class="grid grid-cols-12 gap-6 mb-12">
@@ -784,7 +782,6 @@ async function submitEditLicenseType() {
         </div>
       </Transition>
     </Teleport>
-  </DashboardLayout>
 </template>
 
 <style>

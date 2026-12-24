@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import adminInvoiceService from '@/modules/administrator/billing/invoices/services/invoice.service.ts'
 import type { InvoiceItem } from '@/modules/administrator/billing/invoices/services/invoice.service.ts'
 
@@ -124,7 +123,6 @@ void showToast
 </script>
 
 <template>
-  <DashboardLayout>
     <main class="p-12 min-h-screen">
       <!-- Header -->
       <section class="grid grid-cols-12 gap-6 mb-12">
@@ -449,7 +447,6 @@ void showToast
         </TransitionGroup>
       </div>
     </Teleport>
-  </DashboardLayout>
 </template>
 
 <style>

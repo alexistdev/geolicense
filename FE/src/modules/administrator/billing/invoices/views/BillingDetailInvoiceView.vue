@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import adminInvoiceService from '@/modules/administrator/billing/invoices/services/invoice.service.ts'
 import type { InvoiceDetail } from '@/modules/user/invoice/models/invoice.response.ts'
 
@@ -80,7 +79,6 @@ onMounted(() => fetchDetail())
 </script>
 
 <template>
-  <DashboardLayout>
     <div class="p-8">
 
       <!-- Loading skeleton -->
@@ -402,7 +400,6 @@ onMounted(() => fetchDetail())
       </Transition>
     </Teleport>
 
-  </DashboardLayout>
 </template>
 
 <style>

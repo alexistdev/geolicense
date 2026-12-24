@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import MasterUserService from '@/modules/administrator/master/services/masteruser.service'
 import type { UserResponse } from '../models/user.response'
 import type { RegisterRequest } from '../models/register.request'
@@ -148,7 +147,6 @@ async function submitRegister() {
 </script>
 
 <template>
-  <DashboardLayout>
     <main class="p-12 min-h-screen">
       <!-- Header -->
       <section class="grid grid-cols-12 gap-6 mb-12">
@@ -648,7 +646,6 @@ async function submitRegister() {
         </div>
       </Transition>
     </Teleport>
-  </DashboardLayout>
 </template>
 
 <style scoped>
