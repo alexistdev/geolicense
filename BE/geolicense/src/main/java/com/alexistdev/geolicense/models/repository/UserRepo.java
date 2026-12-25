@@ -24,6 +24,9 @@ public interface UserRepo extends JpaRepository<User, UUID> {
     @Query("SELECT u FROM User u WHERE u.role != :role")
     Page<User> findByRoleNot(@Param("role") Role role, Pageable pageable);
 
+    @Query("SELECT COUNT(u) FROM User u WHERE u.role != :role")
+    long countByRoleNot(@Param("role") Role role);
+
     @Query("SELECT u FROM User u WHERE (LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND u.role != com.alexistdev.geolicense.models.entity.Role.ADMIN")
     Page<User> findByFilter(@Param("keyword") String keyword, Pageable pageable);
 

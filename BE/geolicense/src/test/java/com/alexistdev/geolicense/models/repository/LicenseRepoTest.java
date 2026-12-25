@@ -23,6 +23,7 @@ import org.springframework.test.context.ActiveProfiles;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -473,5 +474,85 @@ public class LicenseRepoTest {
                 license.getId(), user.getId());
 
         Assertions.assertFalse(result.isPresent());
+    }
+
+    // ── countByStatusAndIsDeletedFalse ────────────────────────────────────────
+
+    @Test
+    @Order(21)
+    @DisplayName("21. Should count only non-deleted licenses with ACTIVE status")
+    void testCountByStatusAndIsDeletedFalse_activeStatus() {
+        long count = licenseRepo.countByStatusAndIsDeletedFalse(LicenseStatus.ACTIVE);
+
+        Assertions.assertEquals(2, count);
+    }
+
+    @Test
+    @Order(22)
+    @DisplayName("22. Should return 0 when no non-deleted licenses match SUSPENDED status")
+    void testCountByStatusAndIsDeletedFalse_noMatch() {
+        long count = licenseRepo.countByStatusAndIsDeletedFalse(LicenseStatus.SUSPENDED);
+
+        Assertions.assertEquals(0, count);
+    }
+
+    @Test
+    @Order(23)
+    @DisplayName("23. Should not count a soft-deleted license even when status matches")
+    void testCountByStatusAndIsDeletedFalse_excludesSoftDeleted() {
+        // LK-003 is ACTIVE but soft-deleted — must not be counted
+        long count = licenseRepo.countByStatusAndIsDeletedFalse(LicenseStatus.ACTIVE);
+
+        Assertions.assertEquals(2, count);
+    }
+
+    // ── findRecentLicenses ────────────────────────────────────────────────────
+
+    @Test
+    @Order(24)
+    @DisplayName("24. Should return all non-deleted licenses via findRecentLicenses")
+    void testFindRecentLicenses_returnsNonDeleted() {
+        List<License> result = licenseRepo.findRecentLicenses(PageRequest.of(0, 10));
+
+        Assertions.assertEquals(2, result.size());
+    }
+
+    @Test
+    @Order(25)
+    @DisplayName("25. Should exclude soft-deleted licenses from findRecentLicenses")
+    void testFindRecentLicenses_excludesSoftDeleted() {
+        List<License> result = licenseRepo.findRecentLicenses(PageRequest.of(0, 10));
+
+        Assertions.assertFalse(result.stream().anyMatch(l -> l.getLicenseKey().equals("LK-003")));
+    }
+
+    @Test
+    @Order(26)
+    @DisplayName("26. Should respect Pageable size limit in findRecentLicenses")
+    void testFindRecentLicenses_respectsPageableLimit() {
+        List<License> result = licenseRepo.findRecentLicenses(PageRequest.of(0, 1));
+
+        Assertions.assertEquals(1, result.size());
+    }
+
+    @Test
+    @Order(27)
+    @DisplayName("27. Should return licenses ordered by issuedAt DESC in findRecentLicenses")
+    void testFindRecentLicenses_orderedByIssuedAtDesc() {
+        OrderItem oi4 = persistOrderItem(testOrders, testLicensePlan);
+        OrderItem oi5 = persistOrderItem(testOrders, testLicensePlan);
+
+        License licOlder = createLicense(testUser, testLicensePlan, testProduct, oi4, "LK-OLDER", false);
+        licOlder.setIssuedAt(LocalDateTime.now().minusDays(10));
+        entityManager.persist(licOlder);
+
+        License licNewer = createLicense(testUser, testLicensePlan, testProduct, oi5, "LK-NEWER", false);
+        licNewer.setIssuedAt(LocalDateTime.now().plusDays(10));
+        entityManager.persist(licNewer);
+        entityManager.flush();
+
+        List<License> result = licenseRepo.findRecentLicenses(PageRequest.of(0, 10));
+
+        Assertions.assertEquals("LK-NEWER", result.get(0).getLicenseKey());
     }
 }

@@ -37,6 +37,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET,
+                                "/api/v1/admin/dashboard").hasAuthority(Role.ADMIN.toString())
+                        .requestMatchers(HttpMethod.GET,
                                 "/api/v1/users").hasAuthority(Role.ADMIN.toString())
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/products").hasAuthority(Role.ADMIN.toString())
