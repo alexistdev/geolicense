@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import licenseService from '@/modules/user/license/services/license.service.ts'
 import type { LicenseItem } from '@/modules/user/license/models/license.response.ts'
 import { useLicenseStore } from '@/modules/user/license/stores/license.store.ts'
@@ -97,7 +96,6 @@ onMounted(() => fetchDetail())
 </script>
 
 <template>
-  <DashboardLayout>
 
     <!-- Loading skeleton -->
     <template v-if="loading">
@@ -302,5 +300,4 @@ onMounted(() => fetchDetail())
       </div>
     </template>
 
-  </DashboardLayout>
 </template>

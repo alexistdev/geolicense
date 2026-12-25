@@ -5,9 +5,72 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
+.dashboard-layout {
   font-family: 'Manrope', sans-serif;
   @apply bg-surface-container-lowest text-on-surface antialiased;
+}
+
+/* `fixed` di <html> adalah penanda layout Porto, tetapi bentrok dengan utility
+   `.fixed` Tailwind yang membuat halaman tidak bisa di-scroll. */
+html.fixed {
+  position: static;
+}
+
+/* Porto dark body background — override Bootstrap default */
+html.dark body {
+  background-color: #1d2127;
+}
+
+html.dark .content-body {
+  background-color: #1d2127;
+}
+
+/* Warna tabel gelap sudah diatur theme.css Porto; di sini hanya mematikan
+   latar putih bawaan Bootstrap 5 yang menimpanya */
+html.dark .table {
+  --bs-table-bg: transparent;
+  --bs-table-striped-bg: transparent;
+  --bs-table-border-color: #262b33;
+}
+
+html.dark .table tbody,
+html.dark .table-responsive > .table-bordered {
+  border-color: #262b33;
+}
+
+html.dark .table .text-muted {
+  color: #808697 !important;
+}
+
+/* Kontrol form dan pagination Bootstrap 5 yang belum punya gaya gelap di theme.css */
+html.dark .form-select,
+html.dark .form-control,
+html.dark .form-check-input:not(:checked) {
+  background-color: #282d36;
+  border-color: #3a404b;
+  color: #abb4be;
+}
+
+html.dark .pagination {
+  --bs-pagination-bg: #282d36;
+  --bs-pagination-color: #abb4be;
+  --bs-pagination-border-color: #3a404b;
+  --bs-pagination-hover-bg: #2e343d;
+  --bs-pagination-hover-color: #fff;
+  --bs-pagination-hover-border-color: #3a404b;
+  --bs-pagination-disabled-bg: #282d36;
+  --bs-pagination-disabled-color: #5a6270;
+  --bs-pagination-disabled-border-color: #3a404b;
+}
+
+html.dark .form-label,
+html.dark .form-check-label {
+  color: #abb4be;
+}
+
+html.dark dt,
+html.dark dd {
+  color: #abb4be;
 }
 
 .glass-panel {

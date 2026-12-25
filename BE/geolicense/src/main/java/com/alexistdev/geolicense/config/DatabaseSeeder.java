@@ -138,7 +138,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         log.info("START: Seeding Menu Admin");
         MenuRequest menuAdmin1 = createMenu("Dashboard", "/admin/dashboard", 1, null,1, "ad1","bx bx-home-alt");
         MenuRequest menuAdmin2 = createMenu("Master Data", "#", 2, null,1,"ad2","bx bx-book-alt");
-        MenuRequest menuAdmin3 = createMenu("Billing", "#", 3, null,1,"ad3","bx bx-book-alt");
+        MenuRequest menuAdmin3 = createMenu("Billing", "#", 3, null,1,"ad3","fa fa-receipt");
         menuService.addMenu(menuAdmin1);
         menuService.addMenu(menuAdmin2);
         menuService.addMenu(menuAdmin3);

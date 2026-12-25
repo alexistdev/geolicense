@@ -618,4 +618,154 @@ public class InvoiceRepoTest {
 
         Assertions.assertFalse(result);
     }
+
+    // ── countByStatusAndIsDeletedFalse ────────────────────────────────────────
+
+    @Test
+    @Order(41)
+    @DisplayName("41. Should count non-deleted invoices with UNPAID status")
+    void testCountByStatusAndIsDeletedFalse_unpaid() {
+        long count = invoiceRepo.countByStatusAndIsDeletedFalse(InvoiceStatus.UNPAID);
+
+        Assertions.assertEquals(1, count);
+    }
+
+    @Test
+    @Order(42)
+    @DisplayName("42. Should return 0 when no non-deleted invoices match PAID status")
+    void testCountByStatusAndIsDeletedFalse_noMatch() {
+        long count = invoiceRepo.countByStatusAndIsDeletedFalse(InvoiceStatus.PAID);
+
+        Assertions.assertEquals(0, count);
+    }
+
+    @Test
+    @Order(43)
+    @DisplayName("43. Should not count a soft-deleted invoice even when status matches")
+    void testCountByStatusAndIsDeletedFalse_excludesSoftDeleted() {
+        // testInvoiceDeleted is UNPAID but soft-deleted — must not be counted
+        long count = invoiceRepo.countByStatusAndIsDeletedFalse(InvoiceStatus.UNPAID);
+
+        Assertions.assertEquals(1, count);
+    }
+
+    @Test
+    @Order(44)
+    @DisplayName("44. Should increment count correctly after adding a PAID invoice")
+    void testCountByStatusAndIsDeletedFalse_incrementsAfterAdd() {
+        Invoice paidInvoice = createInvoice(testOrders, "INV-PAID-44", new BigDecimal("100.00"), false);
+        paidInvoice.setStatus(InvoiceStatus.PAID);
+        entityManager.persist(paidInvoice);
+        entityManager.flush();
+
+        long count = invoiceRepo.countByStatusAndIsDeletedFalse(InvoiceStatus.PAID);
+
+        Assertions.assertEquals(1, count);
+    }
+
+    // ── sumTotalAmountByStatus ────────────────────────────────────────────────
+
+    @Test
+    @Order(45)
+    @DisplayName("45. Should return 0 when no PAID invoices exist (COALESCE)")
+    void testSumTotalAmountByStatus_noMatchReturnsZero() {
+        BigDecimal sum = invoiceRepo.sumTotalAmountByStatus(InvoiceStatus.PAID);
+
+        Assertions.assertEquals(0, sum.compareTo(BigDecimal.ZERO));
+    }
+
+    @Test
+    @Order(46)
+    @DisplayName("46. Should return correct sum of totalAmount for PAID invoices")
+    void testSumTotalAmountByStatus_correctSum() {
+        Invoice paid1 = createInvoice(testOrders, "INV-SUM-1", new BigDecimal("100.00"), false);
+        paid1.setStatus(InvoiceStatus.PAID);
+        paid1.setTotalAmount(new BigDecimal("150.00"));
+        entityManager.persist(paid1);
+
+        Invoice paid2 = createInvoice(testOrders, "INV-SUM-2", new BigDecimal("200.00"), false);
+        paid2.setStatus(InvoiceStatus.PAID);
+        paid2.setTotalAmount(new BigDecimal("250.00"));
+        entityManager.persist(paid2);
+        entityManager.flush();
+
+        BigDecimal sum = invoiceRepo.sumTotalAmountByStatus(InvoiceStatus.PAID);
+
+        Assertions.assertEquals(0, new BigDecimal("400.00").compareTo(sum));
+    }
+
+    @Test
+    @Order(47)
+    @DisplayName("47. Should not include soft-deleted invoices in the sum")
+    void testSumTotalAmountByStatus_excludesSoftDeleted() {
+        Invoice paidDeleted = createInvoice(testOrders, "INV-DEL-SUM", new BigDecimal("999.00"), true);
+        paidDeleted.setStatus(InvoiceStatus.PAID);
+        paidDeleted.setTotalAmount(new BigDecimal("999.00"));
+        entityManager.persist(paidDeleted);
+        entityManager.flush();
+
+        BigDecimal sum = invoiceRepo.sumTotalAmountByStatus(InvoiceStatus.PAID);
+
+        Assertions.assertEquals(0, sum.compareTo(BigDecimal.ZERO));
+    }
+
+    // ── findRecentByStatus ────────────────────────────────────────────────────
+
+    @Test
+    @Order(48)
+    @DisplayName("48. Should return active invoices matching the given status")
+    void testFindRecentByStatus_returnsMatchingStatus() {
+        testInvoice.setStatus(InvoiceStatus.AWAITING_VERIFICATION);
+        entityManager.flush();
+
+        List<Invoice> result = invoiceRepo.findRecentByStatus(
+                InvoiceStatus.AWAITING_VERIFICATION, PageRequest.of(0, 10));
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals("INV-001", result.get(0).getInvoiceNumber());
+    }
+
+    @Test
+    @Order(49)
+    @DisplayName("49. Should exclude soft-deleted invoices from findRecentByStatus")
+    void testFindRecentByStatus_excludesSoftDeleted() {
+        // testInvoiceDeleted is UNPAID but soft-deleted — must not appear
+        List<Invoice> result = invoiceRepo.findRecentByStatus(
+                InvoiceStatus.UNPAID, PageRequest.of(0, 10));
+
+        Assertions.assertTrue(result.stream().noneMatch(i -> i.getInvoiceNumber().equals("INV-002")));
+    }
+
+    @Test
+    @Order(50)
+    @DisplayName("50. Should respect Pageable size limit in findRecentByStatus")
+    void testFindRecentByStatus_respectsPageableLimit() {
+        entityManager.persist(createInvoice(testOrders, "INV-LIM-A", new BigDecimal("10.00"), false));
+        entityManager.persist(createInvoice(testOrders, "INV-LIM-B", new BigDecimal("20.00"), false));
+        entityManager.flush();
+
+        List<Invoice> result = invoiceRepo.findRecentByStatus(
+                InvoiceStatus.UNPAID, PageRequest.of(0, 2));
+
+        Assertions.assertEquals(2, result.size());
+    }
+
+    @Test
+    @Order(51)
+    @DisplayName("51. Should return invoices ordered by issuedAt DESC in findRecentByStatus")
+    void testFindRecentByStatus_orderedByIssuedAtDesc() {
+        Invoice older = createInvoice(testOrders, "INV-ORDER-OLD", new BigDecimal("10.00"), false);
+        older.setIssuedAt(LocalDateTime.now().minusDays(10));
+        entityManager.persist(older);
+
+        Invoice newer = createInvoice(testOrders, "INV-ORDER-NEW", new BigDecimal("20.00"), false);
+        newer.setIssuedAt(LocalDateTime.now().plusDays(10));
+        entityManager.persist(newer);
+        entityManager.flush();
+
+        List<Invoice> result = invoiceRepo.findRecentByStatus(
+                InvoiceStatus.UNPAID, PageRequest.of(0, 10));
+
+        Assertions.assertEquals("INV-ORDER-NEW", result.get(0).getInvoiceNumber());
+    }
 }

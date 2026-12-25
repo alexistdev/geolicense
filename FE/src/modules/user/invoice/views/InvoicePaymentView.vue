@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import invoiceService, { type SubmitPaymentPayload } from '@/modules/user/invoice/services/invoice.service.ts'
 import type { InvoiceDetail } from '@/modules/user/invoice/models/invoice.response.ts'
 
@@ -95,7 +94,6 @@ onMounted(() => fetchDetail())
 </script>
 
 <template>
-  <DashboardLayout>
     <div class="p-8 max-w-3xl mx-auto">
 
       <!-- Loading -->
@@ -271,5 +269,4 @@ onMounted(() => fetchDetail())
       </template>
 
     </div>
-  </DashboardLayout>
 </template>

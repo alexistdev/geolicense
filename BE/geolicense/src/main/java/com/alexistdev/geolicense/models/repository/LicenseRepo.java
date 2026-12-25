@@ -9,11 +9,13 @@
 package com.alexistdev.geolicense.models.repository;
 
 import com.alexistdev.geolicense.models.entity.License;
+import com.alexistdev.geolicense.models.entity.LicenseStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -50,5 +52,14 @@ public interface LicenseRepo extends JpaRepository<License, UUID> {
             "AND lp.isDeleted = false " +
             "AND p.isDeleted = false")
     Optional<License> findByLicenseIdAndUserIdAndIsDeletedFalse(UUID licenseId, UUID userId);
+
+    long countByStatusAndIsDeletedFalse(LicenseStatus status);
+
+    @Query("SELECT l FROM License l " +
+            "JOIN FETCH l.user u " +
+            "JOIN FETCH l.licensePlan lp " +
+            "WHERE l.isDeleted = false " +
+            "ORDER BY l.issuedAt DESC")
+    List<License> findRecentLicenses(Pageable pageable);
 
 }

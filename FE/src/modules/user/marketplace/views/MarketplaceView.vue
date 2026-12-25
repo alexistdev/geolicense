@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import marketplaceService from '@/modules/user/marketplace/services/marketplace.service.ts'
 import type { ProductItem } from '@/modules/user/marketplace/models/marketplace.response.ts'
 
@@ -30,7 +29,6 @@ onMounted(async () => {
 </script>
 
 <template>
-  <DashboardLayout>
     <div class="max-w-6xl mx-auto space-y-12">
       <!-- Header Section -->
       <div class="space-y-4">
@@ -135,5 +133,4 @@ onMounted(async () => {
         </div>
       </div>
     </div>
-  </DashboardLayout>
 </template>

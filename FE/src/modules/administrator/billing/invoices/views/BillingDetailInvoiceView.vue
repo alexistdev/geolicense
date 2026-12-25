@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import adminInvoiceService from '@/modules/administrator/billing/invoices/services/invoice.service.ts'
 import type { InvoiceDetail } from '@/modules/user/invoice/models/invoice.response.ts'
 
@@ -70,361 +69,261 @@ function formatAmount(amount: number, currency: string): string {
 }
 
 function invoiceStatus(status: string): { label: string; cls: string } {
-  if (status === 'PAID') return { label: 'Paid', cls: 'bg-green-500/10 text-green-400 border border-green-500/20' }
-  if (status === 'CANCELLED') return { label: 'Cancelled', cls: 'bg-error/10 text-error border border-error/20' }
-  if (status === 'AWAITING_VERIFICATION') return { label: 'Awaiting Verification', cls: 'bg-blue-500/10 text-blue-400 border border-blue-500/20' }
-  return { label: 'Unpaid', cls: 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20' }
+  if (status === 'PAID') return { label: 'Paid', cls: 'bg-success' }
+  if (status === 'CANCELLED') return { label: 'Cancelled', cls: 'bg-danger' }
+  if (status === 'AWAITING_VERIFICATION') return { label: 'Awaiting Verification', cls: 'bg-info' }
+  return { label: 'Unpaid', cls: 'bg-warning text-dark' }
 }
 
 onMounted(() => fetchDetail())
 </script>
 
 <template>
-  <DashboardLayout>
-    <div class="p-8">
+  <div class="container-fluid">
+    <header class="page-header">
+      <h2>Invoice Detail</h2>
+      <div class="right-wrapper text-end">
+        <ol class="breadcrumbs">
+          <li>
+            <RouterLink to="/admin/dashboard" aria-label="Home"><i class="bx bx-home-alt"></i></RouterLink>
+          </li>
+          <li><RouterLink :to="{ name: 'admin-invoice' }">Invoices</RouterLink></li>
+          <li><span>Detail</span></li>
+        </ol>
+        <a class="sidebar-right-toggle"><i class="fas fa-chevron-left"></i></a>
+      </div>
+    </header>
 
-      <!-- Loading skeleton -->
-      <template v-if="loading">
-        <div class="animate-pulse space-y-6">
-          <div class="h-5 w-32 rounded bg-surface-container"></div>
-          <div class="h-10 w-80 rounded bg-surface-container"></div>
-          <div class="grid grid-cols-12 gap-6">
-            <div class="col-span-12 lg:col-span-4 h-48 rounded-xl bg-surface-container"></div>
-            <div class="col-span-12 lg:col-span-8 h-48 rounded-xl bg-surface-container"></div>
-            <div class="col-span-12 h-64 rounded-xl bg-surface-container"></div>
-          </div>
-        </div>
-      </template>
-
-      <!-- Error state -->
-      <template v-else-if="error">
-        <div class="flex flex-col items-center justify-center py-32 gap-4">
-          <span class="material-symbols-outlined text-5xl text-error opacity-60">error</span>
-          <p class="text-on-surface-variant text-sm">{{ error }}</p>
-          <button
-            class="px-5 py-2 rounded-md bg-surface-container text-on-surface text-sm font-semibold hover:bg-surface-container-high transition-colors"
-            @click="router.push({ name: 'admin-invoice' })"
-          >
-            Back to Invoices
-          </button>
-        </div>
-      </template>
-
-      <!-- Detail content -->
-      <template v-else-if="invoice">
-
-        <!-- Header -->
-        <div class="mb-10">
-          <button
-            class="text-primary hover:text-primary-fixed transition-colors flex items-center gap-1 text-sm font-medium mb-6"
-            @click="router.push({ name: 'admin-invoice' })"
-          >
-            <span class="material-symbols-outlined text-base">arrow_back</span> Back to Invoices
-          </button>
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <span class="text-[0.6875rem] font-bold uppercase tracking-[0.2em] text-primary">Billing</span>
-              <h1 class="text-4xl font-black tracking-tight text-white mt-1">Invoice Detail</h1>
-              <p class="text-on-surface-variant text-sm mt-1 font-mono">{{ invoice.invoiceNumber }}</p>
-            </div>
-            <div class="flex items-center gap-3 flex-wrap self-start md:self-auto">
-              <span
-                class="px-4 py-1.5 rounded-full text-[0.6875rem] font-black uppercase tracking-widest"
-                :class="invoiceStatus(invoice.status).cls"
-              >
-                {{ invoiceStatus(invoice.status).label }}
-              </span>
-              <template v-if="invoice.status === 'AWAITING_VERIFICATION'">
-                <button
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-green-500/20 text-green-400 text-sm font-bold hover:bg-green-500/30 transition-colors border border-green-500/30"
-                  @click="confirmAction = 'approve'"
-                >
-                  <span class="material-symbols-outlined text-base">check_circle</span>
-                  Approve
-                </button>
-                <button
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-error/20 text-error text-sm font-bold hover:bg-error/30 transition-colors border border-error/30"
-                  @click="confirmAction = 'reject'"
-                >
-                  <span class="material-symbols-outlined text-base">cancel</span>
-                  Reject
-                </button>
-              </template>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-12 gap-6">
-
-          <!-- Amount card -->
-          <div class="col-span-12 lg:col-span-4 bg-surface-container p-8 rounded-xl relative overflow-hidden flex flex-col justify-between min-h-[200px]">
-            <div class="relative z-10">
-              <h3 class="text-on-surface-variant font-medium uppercase tracking-[0.1em] text-xs mb-6 flex items-center gap-2">
-                <span class="material-symbols-outlined text-primary text-lg">payments</span> Amount Due
-              </h3>
-              <div class="mb-2">
-                <span class="text-5xl font-black text-white tracking-tight">
-                  {{ formatAmount(invoice.totalAmount, invoice.currency) }}
-                </span>
-              </div>
-              <p class="text-on-surface-variant text-xs font-semibold uppercase tracking-widest">{{ invoice.currency }}</p>
-            </div>
-            <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-primary/5 rounded-full blur-3xl"></div>
-          </div>
-
-          <!-- Invoice metadata -->
-          <div class="col-span-12 lg:col-span-8 bg-surface-container p-8 rounded-xl border border-outline-variant/10">
-            <h3 class="text-on-surface-variant font-medium uppercase tracking-[0.1em] text-xs mb-8 flex items-center gap-2">
-              <span class="material-symbols-outlined text-primary text-lg">receipt_long</span> Invoice Metadata
-            </h3>
-            <div class="grid grid-cols-2 gap-y-8">
-              <div>
-                <p class="text-[0.625rem] text-on-surface-variant font-bold uppercase tracking-widest mb-1">Invoice Number</p>
-                <p class="text-sm font-bold text-on-surface font-mono">{{ invoice.invoiceNumber }}</p>
-              </div>
-              <div>
-                <p class="text-[0.625rem] text-on-surface-variant font-bold uppercase tracking-widest mb-1">Order Number</p>
-                <p class="text-sm font-bold text-on-surface font-mono">{{ invoice.orderNumber }}</p>
-              </div>
-              <div>
-                <p class="text-[0.625rem] text-on-surface-variant font-bold uppercase tracking-widest mb-1">Issued Date</p>
-                <p class="text-sm font-bold text-on-surface">{{ formatDate(invoice.issuedAt) }}</p>
-              </div>
-              <div>
-                <p class="text-[0.625rem] text-on-surface-variant font-bold uppercase tracking-widest mb-1">Status</p>
-                <span
-                  class="px-3 py-1 rounded-full text-[0.65rem] font-black uppercase tracking-wider"
-                  :class="invoiceStatus(invoice.status).cls"
-                >
-                  {{ invoiceStatus(invoice.status).label }}
-                </span>
-              </div>
-              <div>
-                <p class="text-[0.625rem] text-on-surface-variant font-bold uppercase tracking-widest mb-1">Unique Code</p>
-                <p class="text-sm font-bold text-on-surface font-mono">{{ invoice.uniqueCode }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Order items table -->
-          <div class="col-span-12 bg-surface rounded-2xl shadow-2xl overflow-hidden border border-white/5">
-            <div class="p-6 flex items-center gap-2 bg-surface-container-low/50 border-b border-white/5">
-              <span class="material-symbols-outlined text-primary">inventory_2</span>
-              <h3 class="font-bold text-on-surface">Order Items</h3>
-              <span class="ml-auto text-xs text-on-surface-variant font-medium">{{ invoice.items.length }} item{{ invoice.items.length !== 1 ? 's' : '' }}</span>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-surface-container-lowest/30">
-                    <th class="px-6 py-4 text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Product</th>
-                    <th class="px-6 py-4 text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Plan</th>
-                    <th class="px-6 py-4 text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Billing</th>
-                    <th class="px-6 py-4 text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Duration</th>
-                    <th class="px-6 py-4 text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Qty</th>
-                    <th class="px-6 py-4 text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Unit Price</th>
-                    <th class="px-6 py-4 text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Total</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-white/[0.03]">
-                  <tr v-if="invoice.items.length === 0">
-                    <td colspan="7" class="px-6 py-16 text-center text-on-surface-variant text-sm">
-                      <span class="material-symbols-outlined text-4xl block mb-2 opacity-40">inventory_2</span>
-                      No items found.
-                    </td>
-                  </tr>
-                  <tr
-                    v-else
-                    v-for="(item, idx) in invoice.items"
-                    :key="idx"
-                    class="hover:bg-surface-container-low transition-colors"
-                  >
-                    <td class="px-6 py-5">
-                      <p class="text-sm font-bold text-on-surface">{{ item.productName }}</p>
-                      <p class="text-xs text-on-surface-variant mt-0.5">v{{ item.productVersion }} · {{ item.licenseTypeName }}</p>
-                    </td>
-                    <td class="px-6 py-5">
-                      <div class="flex items-center gap-2">
-                        <span class="text-sm font-semibold text-on-surface">{{ item.planName }}</span>
-                        <span
-                          v-if="item.isTrial"
-                          class="px-2 py-0.5 rounded-full text-[0.6rem] font-black uppercase tracking-wider bg-secondary-container text-on-secondary-container"
-                        >Trial</span>
-                      </div>
-                    </td>
-                    <td class="px-6 py-5">
-                      <span class="text-sm text-on-surface-variant capitalize">{{ item.billingCycle.toLowerCase() }}</span>
-                    </td>
-                    <td class="px-6 py-5">
-                      <span class="text-sm text-on-surface-variant">{{ item.durationDays }}d</span>
-                    </td>
-                    <td class="px-6 py-5">
-                      <span class="text-sm font-semibold text-on-surface">{{ item.quantity }}</span>
-                    </td>
-                    <td class="px-6 py-5">
-                      <span class="text-sm text-on-surface-variant">{{ formatAmount(item.unitPrice, invoice.currency) }}</span>
-                    </td>
-                    <td class="px-6 py-5">
-                      <span class="text-sm font-bold text-white">{{ formatAmount(item.totalPrice, invoice.currency) }}</span>
-                    </td>
-                  </tr>
-                </tbody>
-                <tfoot class="border-t border-white/10">
-                  <tr class="bg-surface-container-low/10">
-                    <td colspan="6" class="px-6 py-3 text-right text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Subtotal</td>
-                    <td class="px-6 py-3">
-                      <span class="text-sm text-on-surface">{{ formatAmount(invoice.amount, invoice.currency) }}</span>
-                    </td>
-                  </tr>
-                  <tr class="bg-surface-container-low/10">
-                    <td colspan="6" class="px-6 py-3 text-right text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Discount</td>
-                    <td class="px-6 py-3">
-                      <span class="text-sm text-green-400">− {{ formatAmount(invoice.discount, invoice.currency) }}</span>
-                    </td>
-                  </tr>
-                  <tr class="bg-surface-container-low/10">
-                    <td colspan="6" class="px-6 py-3 text-right text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Tax</td>
-                    <td class="px-6 py-3">
-                      <span class="text-sm text-on-surface-variant">+ {{ formatAmount(invoice.tax, invoice.currency) }}</span>
-                    </td>
-                  </tr>
-                  <tr class="bg-surface-container-low/10">
-                    <td colspan="6" class="px-6 py-3 text-right text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Unique Code</td>
-                    <td class="px-6 py-3">
-                      <span class="text-sm font-mono text-on-surface-variant">+ {{ invoice.uniqueCode }}</span>
-                    </td>
-                  </tr>
-                  <tr class="bg-surface-container-low/30 border-t border-white/10">
-                    <td colspan="6" class="px-6 py-4 text-right text-[0.6875rem] font-bold uppercase tracking-widest text-on-surface-variant">Total</td>
-                    <td class="px-6 py-4">
-                      <span class="text-base font-black text-primary">{{ formatAmount(invoice.totalAmount, invoice.currency) }}</span>
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-
-        </div>
-      </template>
-
+    <div v-if="loading" class="text-center py-5">
+      <span class="spinner-border spinner-border-sm me-2"></span> Loading invoice...
     </div>
 
-    <!-- Action success / error banner -->
-    <Teleport to="body">
-      <Transition name="toast">
-        <div
-          v-if="actionSuccess"
-          class="fixed bottom-6 right-6 z-[60] flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold bg-green-100 text-green-800 min-w-64 max-w-sm"
-        >
-          <span class="material-symbols-outlined text-base shrink-0">check_circle</span>
-          <span class="flex-1">{{ actionSuccess }}</span>
-          <button class="ml-2 text-green-600 hover:text-green-900" @click="actionSuccess = null">
-            <span class="material-symbols-outlined text-base">close</span>
-          </button>
-        </div>
-      </Transition>
-      <Transition name="toast">
-        <div
-          v-if="actionError"
-          class="fixed bottom-6 right-6 z-[60] flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl text-sm font-semibold bg-error-container text-on-error-container min-w-64 max-w-sm"
-        >
-          <span class="material-symbols-outlined text-base shrink-0">error</span>
-          <span class="flex-1">{{ actionError }}</span>
-          <button class="ml-2" @click="actionError = null">
-            <span class="material-symbols-outlined text-base">close</span>
-          </button>
-        </div>
-      </Transition>
+    <template v-else-if="error">
+      <div class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle me-1"></i> {{ error }}
+      </div>
+      <button type="button" class="btn btn-default" @click="router.push({ name: 'admin-invoice' })">
+        Back to Invoices
+      </button>
+    </template>
 
-      <!-- Confirmation modal -->
-      <Transition name="modal">
-        <div
-          v-if="confirmAction"
-          class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-          @click.self="confirmAction = null"
-        >
-          <div class="bg-surface-container rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4">
-            <div class="flex items-center gap-4 mb-6">
-              <div
-                class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-                :class="confirmAction === 'approve' ? 'bg-green-500/20' : 'bg-error/20'"
-              >
-                <span
-                  class="material-symbols-outlined text-2xl"
-                  :class="confirmAction === 'approve' ? 'text-green-400' : 'text-error'"
-                >
-                  {{ confirmAction === 'approve' ? 'check_circle' : 'cancel' }}
-                </span>
-              </div>
-              <div>
-                <h3 class="text-lg font-black text-on-surface">
-                  {{ confirmAction === 'approve' ? 'Approve Payment' : 'Reject Payment' }}
-                </h3>
-                <p class="text-sm text-on-surface-variant mt-0.5">
-                  {{ confirmAction === 'approve'
-                    ? 'This will validate the payment and issue the license.'
-                    : 'This will reject the submitted payment proof.' }}
-                </p>
-              </div>
+    <template v-else-if="invoice">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <button type="button" class="btn btn-default" @click="router.push({ name: 'admin-invoice' })">
+          <i class="fas fa-arrow-left me-1"></i> Back to Invoices
+        </button>
+        <div v-if="invoice.status === 'AWAITING_VERIFICATION'" class="d-flex gap-2">
+          <button type="button" class="btn btn-success" @click="confirmAction = 'approve'">
+            <i class="fas fa-check me-1"></i> Approve
+          </button>
+          <button type="button" class="btn btn-danger" @click="confirmAction = 'reject'">
+            <i class="fas fa-times me-1"></i> Reject
+          </button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-lg-4 mb-4">
+          <section class="card card-featured-left card-featured-primary h-100">
+            <header class="card-header">
+              <h2 class="card-title">Amount Due</h2>
+            </header>
+            <div class="card-body">
+              <h3 class="amount-due">{{ formatAmount(invoice.totalAmount, invoice.currency) }}</h3>
+              <p class="mb-0 text-uppercase">{{ invoice.currency }}</p>
             </div>
-            <p class="text-sm text-on-surface-variant mb-8">
-              Are you sure you want to
-              <span class="font-bold" :class="confirmAction === 'approve' ? 'text-green-400' : 'text-error'">
-                {{ confirmAction === 'approve' ? 'approve' : 'reject' }}
-              </span>
-              the payment for invoice <span class="font-mono font-bold text-on-surface">{{ invoice?.invoiceNumber }}</span>?
-              This action cannot be undone.
-            </p>
-            <div class="flex gap-3 justify-end">
-              <button
-                class="px-5 py-2 rounded-lg bg-surface-container-high text-on-surface text-sm font-semibold hover:bg-surface-container-highest transition-colors"
-                :disabled="actionLoading"
-                @click="confirmAction = null"
-              >
+          </section>
+        </div>
+
+        <div class="col-lg-8 mb-4">
+          <section class="card h-100">
+            <header class="card-header">
+              <h2 class="card-title">Invoice Metadata</h2>
+            </header>
+            <div class="card-body">
+              <dl class="row mb-0">
+                <dt class="col-sm-4">Invoice Number</dt>
+                <dd class="col-sm-8 font-monospace">{{ invoice.invoiceNumber }}</dd>
+                <dt class="col-sm-4">Order Number</dt>
+                <dd class="col-sm-8 font-monospace">{{ invoice.orderNumber }}</dd>
+                <dt class="col-sm-4">Issued Date</dt>
+                <dd class="col-sm-8">{{ formatDate(invoice.issuedAt) }}</dd>
+                <dt class="col-sm-4">Status</dt>
+                <dd class="col-sm-8">
+                  <span class="badge" :class="invoiceStatus(invoice.status).cls">
+                    {{ invoiceStatus(invoice.status).label }}
+                  </span>
+                </dd>
+                <dt class="col-sm-4">Unique Code</dt>
+                <dd class="col-sm-8 font-monospace mb-0">{{ invoice.uniqueCode }}</dd>
+              </dl>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section class="card mb-4">
+        <header class="card-header">
+          <div class="card-actions item-count">
+            {{ invoice.items.length }} item{{ invoice.items.length !== 1 ? 's' : '' }}
+          </div>
+          <h2 class="card-title">Order Items</h2>
+        </header>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-bordered table-striped mb-0">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Plan</th>
+                  <th>Billing</th>
+                  <th>Duration</th>
+                  <th>Qty</th>
+                  <th>Unit Price</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="invoice.items.length === 0">
+                  <td colspan="7" class="text-center py-5">No items found.</td>
+                </tr>
+                <tr v-for="(item, idx) in invoice.items" v-else :key="idx">
+                  <td class="align-middle">
+                    <strong>{{ item.productName }}</strong>
+                    <small class="d-block">v{{ item.productVersion }} · {{ item.licenseTypeName }}</small>
+                  </td>
+                  <td class="align-middle">
+                    {{ item.planName }}
+                    <span v-if="item.isTrial" class="badge bg-tertiary ms-1">Trial</span>
+                  </td>
+                  <td class="align-middle text-capitalize">{{ item.billingCycle.toLowerCase() }}</td>
+                  <td class="align-middle">{{ item.durationDays }}d</td>
+                  <td class="align-middle">{{ item.quantity }}</td>
+                  <td class="align-middle">{{ formatAmount(item.unitPrice, invoice.currency) }}</td>
+                  <td class="align-middle"><strong>{{ formatAmount(item.totalPrice, invoice.currency) }}</strong></td>
+                </tr>
+              </tbody>
+              <tfoot>
+                  <tr>
+                    <td colspan="6" class="text-end">Subtotal</td>
+                    <td>{{ formatAmount(invoice.amount, invoice.currency) }}</td>
+                  </tr>
+                  <tr>
+                    <td colspan="6" class="text-end">Discount</td>
+                    <td><span class="text-success">− {{ formatAmount(invoice.discount, invoice.currency) }}</span></td>
+                  </tr>
+                  <tr>
+                    <td colspan="6" class="text-end">Tax</td>
+                    <td>+ {{ formatAmount(invoice.tax, invoice.currency) }}</td>
+                  </tr>
+                  <tr>
+                    <td colspan="6" class="text-end">Unique Code</td>
+                    <td><span class="font-monospace">+ {{ invoice.uniqueCode }}</span></td>
+                  </tr>
+                  <tr>
+                    <td colspan="6" class="text-end"><strong>Total</strong></td>
+                    <td><strong class="text-primary">{{ formatAmount(invoice.totalAmount, invoice.currency) }}</strong></td>
+                  </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+    </template>
+  </div>
+
+  <!-- Action success / error banner -->
+  <Teleport to="body">
+    <div class="toast-stack">
+      <Transition name="toast">
+        <div v-if="actionSuccess" class="alert alert-success alert-dismissible shadow mb-2" role="alert">
+          <i class="fas fa-check-circle me-2"></i>{{ actionSuccess }}
+          <button type="button" class="btn-close" aria-label="Dismiss" @click="actionSuccess = null"></button>
+        </div>
+      </Transition>
+      <Transition name="toast">
+        <div v-if="actionError" class="alert alert-danger alert-dismissible shadow mb-2" role="alert">
+          <i class="fas fa-exclamation-circle me-2"></i>{{ actionError }}
+          <button type="button" class="btn-close" aria-label="Dismiss" @click="actionError = null"></button>
+        </div>
+      </Transition>
+    </div>
+  </Teleport>
+
+  <!-- Confirmation modal -->
+  <Teleport to="body">
+    <template v-if="confirmAction">
+      <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" @click.self="confirmAction = null">
+        <div class="modal-dialog modal-dialog-centered">
+          <section class="card w-100 mb-0">
+            <header class="card-header d-flex align-items-center justify-content-between">
+              <h2 class="card-title">
+                {{ confirmAction === 'approve' ? 'Approve Payment' : 'Reject Payment' }}
+              </h2>
+              <button type="button" class="btn-close btn-close-white" aria-label="Close modal" @click="confirmAction = null"></button>
+            </header>
+            <div class="card-body">
+              <p>
+                {{ confirmAction === 'approve'
+                  ? 'This will validate the payment and issue the license.'
+                  : 'This will reject the submitted payment proof.' }}
+              </p>
+              <p class="mb-0">
+                Are you sure you want to
+                <strong>{{ confirmAction === 'approve' ? 'approve' : 'reject' }}</strong>
+                the payment for invoice <strong class="font-monospace">{{ invoice?.invoiceNumber }}</strong>?
+                This action cannot be undone.
+              </p>
+            </div>
+            <footer class="card-footer text-end">
+              <button type="button" class="btn btn-default me-2" :disabled="actionLoading" @click="confirmAction = null">
                 Cancel
               </button>
               <button
-                class="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-bold transition-colors disabled:opacity-60"
-                :class="confirmAction === 'approve'
-                  ? 'bg-green-500 text-white hover:bg-green-600'
-                  : 'bg-error text-on-error hover:bg-error/80'"
+                type="button"
+                class="btn"
+                :class="confirmAction === 'approve' ? 'btn-success' : 'btn-danger'"
                 :disabled="actionLoading"
                 @click="confirmAndExecute"
               >
-                <span v-if="actionLoading" class="material-symbols-outlined text-base animate-spin">progress_activity</span>
+                <span v-if="actionLoading" class="spinner-border spinner-border-sm me-1"></span>
                 {{ confirmAction === 'approve' ? 'Approve' : 'Reject' }}
               </button>
-            </div>
-          </div>
+            </footer>
+          </section>
         </div>
-      </Transition>
-    </Teleport>
-
-  </DashboardLayout>
+      </div>
+      <div class="modal-backdrop show"></div>
+    </template>
+  </Teleport>
 </template>
 
-<style>
+<style scoped>
+.amount-due {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.item-count {
+  color: #abb4be;
+}
+
+.toast-stack {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 3000;
+  max-width: 24rem;
+}
+
 .toast-enter-active,
-.toast-leave-active {
+.toast-leave-active,
+.toast-move {
   transition: all 0.3s ease;
 }
 .toast-enter-from,
 .toast-leave-to {
   opacity: 0;
   transform: translateX(100%);
-}
-.modal-enter-active,
-.modal-leave-active {
-  transition: all 0.2s ease;
-}
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-}
-.modal-enter-from > div,
-.modal-leave-to > div {
-  transform: scale(0.95);
 }
 </style>

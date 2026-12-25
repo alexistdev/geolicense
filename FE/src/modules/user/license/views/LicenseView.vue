@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import licenseService from '@/modules/user/license/services/license.service.ts'
 import type { LicenseItem } from '@/modules/user/license/models/license.response.ts'
 import { useLicenseStore } from '@/modules/user/license/stores/license.store.ts'
@@ -105,7 +104,6 @@ onMounted(() => fetchLicenses(0))
 </script>
 
 <template>
-  <DashboardLayout>
     <div class="p-8 space-y-8">
       <!-- Page Header -->
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -317,7 +315,6 @@ onMounted(() => fetchLicenses(0))
         </div>
       </div>
     </div>
-  </DashboardLayout>
 
   <!-- Toast Stack -->
   <Teleport to="body">
